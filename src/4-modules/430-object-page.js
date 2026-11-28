@@ -78,7 +78,7 @@ function makeContactValue(elem, key) {
     }
 }
 
-function makeConditionalValue(elem) {
+function makeConditionalValue(elem, key) {
     if (!elem.textContent.includes("@")) {
         elem.classList.add("fixme-tag")
         elem.title = t("objectPage.conditionalMustContainAt")
@@ -94,6 +94,10 @@ function makeConditionalValue(elem) {
     if (elem.textContent.match(/@\s*@/)) {
         elem.classList.add("fixme-tag")
         elem.title = t("objectPage.emptyPartBetweenAt")
+    }
+    if (elem.textContent.toLowerCase().startsWith(key.toLowerCase())) {
+        elem.classList.add("fixme-tag")
+        elem.title = t("objectPage.valueStartsWithKey")
     }
 }
 
@@ -604,7 +608,7 @@ function makeLinksInVersionTagClickable(row, objType) {
     } else if (needValidateTrackingParamsInContact(key)) {
         makeContactValue(valueCell, key)
     } else if (needValidateConditionalAccessKey(key)) {
-        makeConditionalValue(valueCell)
+        makeConditionalValue(valueCell, key)
     } else if (needValidateOpeningHoursKey(key)) {
         makeOpeningHoursValue(valueCell, key, true)
     } else if (key === "indoor" || (key === "shop" && valueCell.textContent === "mall")) {

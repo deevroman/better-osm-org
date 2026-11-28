@@ -473,7 +473,7 @@ function makeLinksInChangesetObjectRowClickable(row, objType) {
         } else if (needValidateTrackingParamsInContact(key)) {
             makeContactValue(valueCell, key)
         } else if (needValidateConditionalAccessKey(key)) {
-            makeConditionalValue(valueCell)
+            makeConditionalValue(valueCell, key)
         } else if (key === "type") {
             makeTypeValue(valueCell, objType)
         } else if (key.length <= 2 && key !== "to" && key !== "tv" && key !== "it") {

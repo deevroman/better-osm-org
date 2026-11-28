@@ -445,6 +445,7 @@ _translations["ru"] = {
         gpsTrackerPosition: "Синий — позиция по GPS-трекеру\nОранжевый — предполагаемая реальная позиция",
         roofOrientationAcrossAlong: "roof:orientation должен быть либо «across», либо «along»",
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
+        valueStartsWithKey: "значение тега начинается с его ключа",
         emptyPartAfterAt: "пустая часть после @",
         emptyPartBeforeAt: "пустая часть перед @",
         emptyPartBetweenAt: "пустая часть между @",
