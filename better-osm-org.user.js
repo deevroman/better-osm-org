@@ -651,6 +651,7 @@ _translations["en"] = {
         gpsTrackerPosition: "Blue — position from GPS tracker\nOrange — estimated real position",
         roofOrientationAcrossAlong: 'roof:orientation must be either "across" or "along"',
         conditionalMustContainAt: ":conditional tag value must be contain @",
+        valueStartsWithKey: "tag value starts with its key",
         emptyPartAfterAt: "empty part after @",
         emptyPartBeforeAt: "empty part before @",
         emptyPartBetweenAt: "empty part between @",
@@ -1611,6 +1612,7 @@ _translations["ru"] = {
         gpsTrackerPosition: "Синий — позиция по GPS-трекеру\nОранжевый — предполагаемая реальная позиция",
         roofOrientationAcrossAlong: "roof:orientation должен быть либо «across», либо «along»",
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
+        valueStartsWithKey: "значение тега начинается с его ключа",
         emptyPartAfterAt: "пустая часть после @",
         emptyPartBeforeAt: "пустая часть перед @",
         emptyPartBetweenAt: "пустая часть между @",
@@ -16568,7 +16570,7 @@ function makeContactValue(elem, key) {
     }
 }
 
-function makeConditionalValue(elem) {
+function makeConditionalValue(elem, key) {
     if (!elem.textContent.includes("@")) {
         elem.classList.add("fixme-tag")
         elem.title = t("objectPage.conditionalMustContainAt")
@@ -16584,6 +16586,10 @@ function makeConditionalValue(elem) {
     if (elem.textContent.match(/@\s*@/)) {
         elem.classList.add("fixme-tag")
         elem.title = t("objectPage.emptyPartBetweenAt")
+    }
+    if (elem.textContent.toLowerCase().startsWith(key.toLowerCase())) {
+        elem.classList.add("fixme-tag")
+        elem.title = t("objectPage.valueStartsWithKey")
     }
 }
 
@@ -17094,7 +17100,7 @@ function makeLinksInVersionTagClickable(row, objType) {
     } else if (needValidateTrackingParamsInContact(key)) {
         makeContactValue(valueCell, key)
     } else if (needValidateConditionalAccessKey(key)) {
-        makeConditionalValue(valueCell)
+        makeConditionalValue(valueCell, key)
     } else if (needValidateOpeningHoursKey(key)) {
         makeOpeningHoursValue(valueCell, key, true)
     } else if (key === "indoor" || (key === "shop" && valueCell.textContent === "mall")) {
@@ -21574,7 +21580,7 @@ function makeLinksInChangesetObjectRowClickable(row, objType) {
         } else if (needValidateTrackingParamsInContact(key)) {
             makeContactValue(valueCell, key)
         } else if (needValidateConditionalAccessKey(key)) {
-            makeConditionalValue(valueCell)
+            makeConditionalValue(valueCell, key)
         } else if (key === "type") {
             makeTypeValue(valueCell, objType)
         } else if (key.length <= 2 && key !== "to" && key !== "tv" && key !== "it") {

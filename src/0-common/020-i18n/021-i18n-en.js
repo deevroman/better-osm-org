@@ -427,6 +427,7 @@ _translations["en"] = {
         gpsTrackerPosition: "Blue — position from GPS tracker\nOrange — estimated real position",
         roofOrientationAcrossAlong: 'roof:orientation must be either "across" or "along"',
         conditionalMustContainAt: ":conditional tag value must be contain @",
+        valueStartsWithKey: "tag value starts with its key",
         emptyPartAfterAt: "empty part after @",
         emptyPartBeforeAt: "empty part before @",
         emptyPartBetweenAt: "empty part between @",
