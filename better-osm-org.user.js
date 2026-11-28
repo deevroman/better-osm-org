@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Better osm.org
 // @name:ru         Better osm.org
-// @version         1.8.3
+// @version         1.8.4
 // @changelog       v1.8.3: support fotoshi=* tags, add lat/lon into opening_hours link,
 // @changelog       v1.8.0: use red color for Overpass search results, fix sidebar jumps
 // @changelog       v1.7.7: indoor viewers link for object with indoor=*, shop=mall, comment button in Edit Tags
