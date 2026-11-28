@@ -138,7 +138,7 @@ function getRestrictionKeyValue(tags) {
     const key = Object.keys(tags).find(k => k === "restriction" || k === "was:restriction" || k.startsWith("restriction:"))
     return {
         key: key,
-        value: tags[key],
+        value: key.startsWith("restriction:") ? tags[key].match(/^(\S+)\s*@/)[1] : tags[key],
     }
 }
 
