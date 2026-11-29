@@ -39,6 +39,9 @@ jobs:
       - name: Test Overpass search queries
         run: node --test src/tests/720-overpass-search.test.js
 
+      - name: Test conditional tag validation
+        run: node --test src/tests/428-conditional-validator.test.js
+
 #      - name: Run way geometry validator test
 #        run: node --test src/tests/110-geometry-validator.test.js
 
