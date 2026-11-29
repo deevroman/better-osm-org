@@ -42,6 +42,9 @@ jobs:
       - name: Test conditional tag validation
         run: node --test src/tests/428-conditional-validator.test.js
 
+      - name: Test tag handling
+        run: node --test src/tests/435-tag-handler.test.js
+
 #      - name: Run way geometry validator test
 #        run: node --test src/tests/110-geometry-validator.test.js
 

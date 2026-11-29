@@ -1,0 +1,133 @@
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import test from "node:test"
+import vm from "node:vm"
+
+const common = fs.readFileSync(
+    new URL("../4-modules/429-tag-handlers/435-common-tag-handler.js", import.meta.url),
+    "utf8",
+)
+const objectPage = fs.readFileSync(new URL("../4-modules/430-object-page.js", import.meta.url), "utf8")
+const quicklook = fs.readFileSync(new URL("../4-modules/450-changeset-quicklook.js", import.meta.url), "utf8")
+const extract = (source, name) => source.match(new RegExp(`function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n\\}`))[0]
+
+function setup(key, value) {
+    const calls = []
+    const names = [
+        "makePanoramaxValue",
+        "makeMapillaryValue",
+        "makeWikimediaCommonsValue",
+        "makeRefInaturalistValue",
+        "makeFotoshiValue",
+        "makeOpeningHoursValue",
+        "makeRoofDirectionValue",
+        "makeRoofOrientationValue",
+        "makePhoneValue",
+        "makeEmailValue",
+        "makeContactValue",
+        "makeConditionalValue",
+        "makeTypeValue",
+        "makeViewerValue",
+        "makeXmasFeatureEasterEgg",
+    ]
+    const handlers = Object.fromEntries(names.map(name => [name, (...args) => calls.push([name, ...args])]))
+    const context = vm.createContext({
+        ...handlers,
+        needValidateOpeningHoursKey: key => key.startsWith("opening_hours"),
+        needValidatePhoneKey: key => key === "phone",
+        needValidateEmailKey: key => key === "email",
+        needValidateTrackingParamsInContact: key => key === "website" || key.endsWith(":website"),
+        needValidateConditionalAccessKey: key => key.endsWith(":conditional"),
+        document: {
+            querySelector: () => null,
+            createElement: () => ({ classList: { add() {} } }),
+        },
+        t: key => key,
+    })
+    vm.runInContext(
+        common +
+            "\n" +
+            extract(objectPage, "makeLinksInVersionTagClickable") +
+            "\n" +
+            extract(quicklook, "makeLinksInChangesetObjectRowClickable"),
+        context,
+    )
+    const keyCell = { textContent: key, classList: { add() {} } }
+    const valueCell = {
+        textContent: value,
+        classList: { add() {} },
+        appendChild(child) {
+            this.child = child
+        },
+        querySelector: () => null,
+    }
+    const row = { querySelector: selector => (selector === "th" ? keyCell : selector === "td" ? valueCell : null) }
+    return { context, calls, row, valueCell }
+}
+
+test("both pages dispatch normalized keys to common validators", () => {
+    for (const page of ["makeLinksInVersionTagClickable", "makeLinksInChangesetObjectRowClickable"]) {
+        const { context, calls, row } = setup("MAXSPEED:CONDITIONAL", "30 @ (wet)")
+        context[page](row, "way")
+        assert.equal(calls[0][0], "makeConditionalValue")
+        assert.equal(calls[0][2], "maxspeed:conditional")
+    }
+})
+
+test("page-specific processing retains priority over common handlers", () => {
+    const object = setup("type", "building")
+    object.context.makeLinksInVersionTagClickable(object.row, "way")
+    assert.equal(object.calls[0][0], "makeViewerValue")
+    const changeset = setup("type", "building")
+    changeset.context.makeLinksInChangesetObjectRowClickable(changeset.row, "way")
+    assert.equal(changeset.calls[0][0], "makeTypeValue")
+
+    const snowy = setup("wikimedia_commons", "snow")
+    snowy.context.makeLinksInVersionTagClickable(snowy.row, "way")
+    assert.equal(snowy.calls[0][0], "makeXmasFeatureEasterEgg")
+})
+
+test("both pages handle Fotoshi and iNaturalist photo tags", () => {
+    for (const page of ["makeLinksInVersionTagClickable", "makeLinksInChangesetObjectRowClickable"]) {
+        for (const [key, expected] of [
+            ["fotoshi", "makeFotoshiValue"],
+            ["image:fotoshi", "makeFotoshiValue"],
+            ["ref:inaturalist.org", "makeRefInaturalistValue"],
+        ]) {
+            const { context, calls, row } = setup(key, "123")
+            context[page](row, "node")
+            assert.equal(calls[0][0], expected, `${page}: ${key}`)
+            assert.equal(calls.length, 1)
+        }
+    }
+})
+
+test("changeset keeps photo and opening-hours priority for overlapping keys", () => {
+    for (const [key, expected] of [
+        ["ref:inaturalist.org:website", "makeRefInaturalistValue"],
+        ["opening_hours:website", "makeOpeningHoursValue"],
+    ]) {
+        const { context, calls, row } = setup(key, "example")
+        context.makeLinksInChangesetObjectRowClickable(row, "way")
+        assert.equal(calls[0][0], expected)
+    }
+})
+
+test("object pages prioritize contact and conditional checks over overlapping opening-hours keys", () => {
+    for (const [key, expected] of [
+        ["opening_hours:website", "makeContactValue"],
+        ["opening_hours:conditional", "makeConditionalValue"],
+    ]) {
+        const { context, calls, row } = setup(key, "example")
+        context.makeLinksInVersionTagClickable(row, "way")
+        assert.equal(calls[0][0], expected)
+    }
+})
+
+test("changeset creates a link before validating a normalized website key", () => {
+    const { context, calls, row, valueCell } = setup("WEBSITE", "https://example.com")
+    context.makeLinksInChangesetObjectRowClickable(row, "way")
+    assert.equal(valueCell.child.href, "https://example.com")
+    assert.equal(calls[0][0], "makeContactValue")
+    assert.equal(calls[0][2], "website")
+})
