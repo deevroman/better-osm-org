@@ -151,6 +151,16 @@ async function showOverpassSearchDialog() {
         input.style.height = "auto"
         input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`
     }
+    input.addEventListener("beforeinput", event => {
+        if (
+            rawQuery &&
+            ["insertText", "insertCompositionText"].includes(event.inputType) &&
+            input.selectionStart === 0 &&
+            input.selectionEnd === input.value.length
+        ) {
+            rawQuery = false
+        }
+    })
     input.addEventListener("input", () => {
         if (!input.value.trim()) rawQuery = false
         resizeInput()
@@ -200,4 +210,5 @@ async function showOverpassSearchDialog() {
     dialog.show()
     resizeInput()
     input.focus()
+    input.select()
 }
