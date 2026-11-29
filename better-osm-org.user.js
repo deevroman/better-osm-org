@@ -176,7 +176,6 @@
 // @connect      map.project-osrm.org
 // @connect      valhalla1.openstreetmap.de
 // @sandbox      JavaScript
-// @resource     OAUTH_HTML https://raw.githubusercontent.com/deevroman/better-osm-org/master/misc/assets/finish-oauth.html?bypass_cache
 // @resource     DARK_THEME_FOR_ID_CSS https://gist.githubusercontent.com/deevroman/55f35da68ab1efb57b7ba4636bdf013d/raw/1e91d589ca8cb51c693a119424a45d9f773c265e/dark.css
 // @resource     REGIONAL_TAGINFOS https://raw.githubusercontent.com/deevroman/better-osm-org/refs/heads/dev/misc/assets/regional-taginfo-list.html
 // @run-at       document-start
@@ -3675,9 +3674,7 @@ function initGmApiPolyfills() {
     if (typeof GM_getResourceURL === "undefined") {
         const resources = {}
         setTimeout(async () => {
-            const REPO_PREFIX = "https://github.com/deevroman/better-osm-org/raw/master/misc/assets/"
             const resourcesName = {
-                OAUTH_HTML: REPO_PREFIX + "finish-oauth.html",
                 DARK_THEME_FOR_ID_CSS:
                     "https://gist.githubusercontent.com/deevroman/55f35da68ab1efb57b7ba4636bdf013d/raw/7b94e3b7db91d023f1570ae415acd7ac989fffe0/dark.css",
             }
