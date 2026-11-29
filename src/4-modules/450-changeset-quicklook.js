@@ -433,7 +433,7 @@ function makeTagRow(key, value, addTd = false) {
 function makeLinksInChangesetObjectRowClickable(row, objType) {
     const keyCell = row.querySelector("th")
     const rawKey = keyCell.textContent
-    const key = rawKey
+    const key = rawKey.toLowerCase()
     const valueCell = row.querySelector("td")
     if (row.querySelector("td").textContent.match(/^https?:\/\//)) {
         const a = document.createElement("a")
@@ -450,39 +450,7 @@ function makeLinksInChangesetObjectRowClickable(row, objType) {
             makeContactValue(valueCell, key)
         }
     } else {
-        if (key.startsWith("panoramax")) {
-            makePanoramaxValue(valueCell)
-        } else if (key.startsWith("mapillary")) {
-            makeMapillaryValue(valueCell)
-        } else if (key.startsWith("wikimedia_commons")) {
-            makeWikimediaCommonsValue(valueCell, false)
-        } else if (key.startsWith("ref:inaturalist.org")) {
-            makeRefInaturalistValue(valueCell)
-        } else if (key === "image:fotoshi" || key === "fotoshi") {
-            makeFotoshiValue(valueCell)
-        } else if (needValidateOpeningHoursKey(key)) {
-            makeOpeningHoursValue(valueCell, key, false)
-        } else if (key === "roof:direction") {
-            makeRoofDirectionValue(valueCell, row, false)
-        } else if (key === "roof:orientation") {
-            makeRoofOrientationValue(valueCell)
-        } else if (needValidatePhoneKey(key)) {
-            makePhoneValue(valueCell)
-        } else if (needValidateEmailKey(key)) {
-            makeEmailValue(valueCell)
-        } else if (needValidateTrackingParamsInContact(key)) {
-            makeContactValue(valueCell, key)
-        } else if (needValidateConditionalAccessKey(key)) {
-            makeConditionalValue(valueCell, key)
-        } else if (key === "type") {
-            makeTypeValue(valueCell, objType)
-        } else if (key.length <= 2 && key !== "to" && key !== "tv" && key !== "it") {
-            keyCell.classList.add("fixme-tag")
-            keyCell.title = t("objectPage.keyTooShort")
-        } else if (key.length >= 2 && rawKey[0] >= "A" && rawKey[0] <= "Z" && rawKey[1] >= "a" && rawKey[1] <= "z") {
-            keyCell.classList.add("fixme-tag")
-            keyCell.title = t("objectPage.suspiciousCapitalKey")
-        }
+        handleTagValue(row, keyCell, valueCell, objType, false)
     }
 }
 
