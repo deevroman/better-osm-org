@@ -102,10 +102,10 @@ test("both pages handle Fotoshi and iNaturalist photo tags", () => {
     }
 })
 
-test("changeset keeps photo and opening-hours priority for overlapping keys", () => {
+test("changeset prioritizes contact validation for overlapping keys", () => {
     for (const [key, expected] of [
-        ["ref:inaturalist.org:website", "makeRefInaturalistValue"],
-        ["opening_hours:website", "makeOpeningHoursValue"],
+        ["ref:inaturalist.org:website", "makeContactValue"],
+        ["opening_hours:website", "makeContactValue"],
     ]) {
         const { context, calls, row } = setup(key, "example")
         context.makeLinksInChangesetObjectRowClickable(row, "way")
