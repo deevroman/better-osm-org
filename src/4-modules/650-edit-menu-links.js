@@ -259,6 +259,10 @@ function getDropdownStyleText() {
     
     }
     
+    /* TODO remove OSMPIE? */
+    ul:not(.editing) #custom-editor-_edit-with-_o_s_m-_perfect-_intersection-_editor-__03b2 {
+        display: none !important;
+    }
 
     ul.editing > li > :where(span,a) {
         padding-left: 8px !important;
