@@ -76,5 +76,8 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
     } else if (key.length >= 2 && rawKey[0] >= "A" && rawKey[0] <= "Z" && rawKey[1] >= "a" && rawKey[1] <= "z") {
         keyCell.classList.add("fixme-tag")
         keyCell.title = t("objectPage.suspiciousCapitalKey")
+    } else if (valueCell.textContent.toLowerCase().startsWith(`${key}=`) || valueCell.textContent.toLowerCase().startsWith(`${key} =`)) {
+        valueCell.classList.add("fixme-tag")
+        valueCell.title = t("objectPage.valueStartsWithKey")
     }
 }

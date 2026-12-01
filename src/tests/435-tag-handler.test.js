@@ -53,17 +53,44 @@ function setup(key, value) {
         context,
     )
     const keyCell = { textContent: key, classList: { add() {} } }
+    const valueClasses = new Set()
     const valueCell = {
         textContent: value,
-        classList: { add() {} },
+        title: "",
+        classList: { add: name => valueClasses.add(name) },
         appendChild(child) {
             this.child = child
         },
         querySelector: () => null,
     }
     const row = { querySelector: selector => (selector === "th" ? keyCell : selector === "td" ? valueCell : null) }
-    return { context, calls, row, valueCell }
+    return { context, calls, row, valueCell, valueClasses }
 }
+
+test("flags values starting with their key and equals sign on both pages", () => {
+    for (const page of ["makeLinksInVersionTagClickable", "makeLinksInChangesetObjectRowClickable"]) {
+        for (const [key, value] of [
+            ["name", "NAME=Example"],
+            ["surface", "surface=asphalt"],
+        ]) {
+            const { context, row, valueCell, valueClasses } = setup(key, value)
+            context[page](row, "way")
+            assert.equal(valueClasses.has("fixme-tag"), true, `${page}: ${key}`)
+            assert.equal(valueCell.title, "objectPage.valueStartsWithKey")
+        }
+        for (const value of ["nameplate", "name", "other=name"]) {
+            const { context, row, valueClasses } = setup("name", value)
+            context[page](row, "way")
+            assert.equal(valueClasses.has("fixme-tag"), false, `${page}: ${value}`)
+        }
+    }
+})
+
+test("keeps earlier tag-specific validation at higher priority", () => {
+    const { context, row, valueCell } = setup("building:min_level", "building:min_level=abc")
+    context.makeLinksInVersionTagClickable(row, "way")
+    assert.equal(valueCell.title, "objectPage.minLevelIsNotNumber")
+})
 
 test("both pages dispatch normalized keys to common validators", () => {
     for (const page of ["makeLinksInVersionTagClickable", "makeLinksInChangesetObjectRowClickable"]) {
