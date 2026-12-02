@@ -428,6 +428,7 @@ _translations["en"] = {
         roofOrientationAcrossAlong: 'roof:orientation must be either "across" or "along"',
         conditionalMustContainAt: ":conditional tag value must be contain @",
         valueStartsWithKey: "tag value starts with its key",
+        minLevelExceedsLevels: "building:min_level exceeds building:levels",
         emptyPartAfterAt: "empty part after @",
         emptyPartBeforeAt: "empty part before @",
         emptyPartBetweenAt: "empty part between @",

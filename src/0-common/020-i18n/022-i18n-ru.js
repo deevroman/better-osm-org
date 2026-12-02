@@ -446,6 +446,7 @@ _translations["ru"] = {
         roofOrientationAcrossAlong: "roof:orientation должен быть либо «across», либо «along»",
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
         valueStartsWithKey: "значение тега начинается с его ключа",
+        minLevelExceedsLevels: "building:min_level больше building:levels",
         emptyPartAfterAt: "пустая часть после @",
         emptyPartBeforeAt: "пустая часть перед @",
         emptyPartBetweenAt: "пустая часть между @",

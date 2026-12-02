@@ -80,4 +80,5 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         valueCell.classList.add("fixme-tag")
         valueCell.title = t("objectPage.valueStartsWithKey")
     }
+    return { key: rawKey, value: valueCell.textContent }
 }
