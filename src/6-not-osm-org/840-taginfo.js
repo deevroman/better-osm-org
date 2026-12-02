@@ -56,6 +56,7 @@ function addRegionalTaginfoSelector() {
     const locale_select = document.querySelector("#locale")
     const instance_select = locale_select.cloneNode()
     instance_select.id = "instance_select"
+    instance_select.title = "region selector was added by better-osm-org"
     locale_select.before(instance_select)
 
     instance_select.appendChild(document.createElement("option"))
