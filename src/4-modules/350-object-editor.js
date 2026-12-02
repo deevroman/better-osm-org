@@ -80,7 +80,7 @@ async function deleteObject(object_type, object_id) {
     let comment = makeDeletionComment(objectInfo, object_type, object_id)
 
     if (object_type === "relation") {
-        comment = !prompt("⚠️ Delete relation?\n\nChangeset comment:", comment)
+        comment = prompt("⚠️ Delete relation?\n\nChangeset comment:", comment)
         if (!comment) {
             return
         }
