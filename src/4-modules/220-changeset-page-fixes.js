@@ -902,10 +902,6 @@ function addRevertButton() {
             shortOsmOrgLinks(document.querySelector("#sidebar_content h2 ~ div p"))
             let needUnhide = false
 
-            function isSimpleNode(elem) {
-                return elem.childNodes.length === 1 && elem.childNodes[0].nodeType === Node.TEXT_NODE
-            }
-
             document.querySelectorAll(".browse-tag-list tr").forEach(i => {
                 const key = i.querySelector("th")
                 if (!key) return

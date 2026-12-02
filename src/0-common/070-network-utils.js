@@ -310,15 +310,16 @@ const originalFetchTextWithCache = (() => {
     }
 })()
 
-function resourceCacher(url, storageKey, name, dateDelta, type) {
+function resourceCacher(url, storageKey, name, dateDelta, type, select = data => data) {
     let database
     async function load() {
-        const raw_data = (
+        const response = (
             await externalFetchRetry({
                 url: url,
                 responseType: type,
             })
         ).response
+        const raw_data = select(response)
         if (!raw_data) {
             throw `${name} not downloaded`
         }
@@ -345,7 +346,7 @@ function resourceCacher(url, storageKey, name, dateDelta, type) {
                 const timeLater = new Date(cacheTime.getTime() + dateDelta)
                 if (timeLater < new Date()) {
                     console.log("but cache outdated")
-                    setTimeout(load, 0)
+                    setTimeout(() => load().catch(e => console.log(`loading ${name} failed`, e)), 0)
                 }
                 database = JSON.parse(cache)["raw_data"]
                 return

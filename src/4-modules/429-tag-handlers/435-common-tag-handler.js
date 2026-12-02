@@ -20,6 +20,8 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         makeRefInaturalistValue(valueCell)
     } else if (key === "image:fotoshi" || key === "fotoshi") {
         makeFotoshiValue(valueCell)
+    } else if (key === "species") {
+        void makeSpeciesValue(valueCell)
     } else if (isVersionPage && (key === "direction" || key === "camera:direction" || key === "light:direction")) {
         makeDirectionValue(row, valueCell)
     } else if (key === "roof:direction") {

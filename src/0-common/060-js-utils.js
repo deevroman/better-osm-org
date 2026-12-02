@@ -237,4 +237,8 @@ function arraySplit(arr, N = 2) {
     return res
 }
 
+function isSimpleNode(elem) {
+    return elem.childNodes.length === 1 && elem.childNodes[0].nodeType === Node.TEXT_NODE
+}
+
 //</editor-fold>
