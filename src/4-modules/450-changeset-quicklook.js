@@ -449,8 +449,9 @@ function makeLinksInChangesetObjectRowClickable(row, objType) {
         if (needValidateTrackingParamsInContact(key)) {
             makeContactValue(valueCell, key)
         }
+        return { key: rawKey, value: valueCell.textContent }
     } else {
-        handleTagValue(row, keyCell, valueCell, objType, false)
+        return handleTagValue(row, keyCell, valueCell, objType, false)
     }
 }
 

@@ -45,6 +45,9 @@ jobs:
       - name: Test tag handling
         run: node --test src/tests/435-tag-handler.test.js
 
+      - name: Test tag combinations
+        run: node --test src/tests/433-tag-combinations.test.js
+
 #      - name: Run way geometry validator test
 #        run: node --test src/tests/110-geometry-validator.test.js
 

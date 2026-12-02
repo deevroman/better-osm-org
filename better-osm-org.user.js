@@ -651,6 +651,7 @@ _translations["en"] = {
         roofOrientationAcrossAlong: 'roof:orientation must be either "across" or "along"',
         conditionalMustContainAt: ":conditional tag value must be contain @",
         valueStartsWithKey: "tag value starts with its key",
+        minLevelExceedsLevels: "building:min_level exceeds building:levels",
         emptyPartAfterAt: "empty part after @",
         emptyPartBeforeAt: "empty part before @",
         emptyPartBetweenAt: "empty part between @",
@@ -1612,6 +1613,7 @@ _translations["ru"] = {
         roofOrientationAcrossAlong: "roof:orientation должен быть либо «across», либо «along»",
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
         valueStartsWithKey: "значение тега начинается с его ключа",
+        minLevelExceedsLevels: "building:min_level больше building:levels",
         emptyPartAfterAt: "пустая часть после @",
         emptyPartBeforeAt: "пустая часть перед @",
         emptyPartBetweenAt: "пустая часть между @",
@@ -16738,6 +16740,30 @@ function makeTypeValue(elem, objType) {
     }
 }
 
+function validateTagCombinations(tags) {
+    const levels = tags.get("building:levels")
+    const minLevel = tags.get("building:min_level")
+    if (!levels || !minLevel) {
+        return
+    }
+
+    const levelsNumber = Number(levels.value)
+    const minLevelNumber = Number(minLevel.value)
+    if (!Number.isFinite(levelsNumber) || !Number.isFinite(minLevelNumber) || levelsNumber >= minLevelNumber) {
+        return
+    }
+
+    for (const tag of [levels, minLevel]) {
+        const cell = tag.row.querySelector("td .current-value-span") ?? tag.row.querySelector("td")
+        if (!cell) continue
+        cell.classList.add("fixme-tag")
+        const message = t("objectPage.minLevelExceedsLevels")
+        if (!cell.title.split("\n").includes(message)) {
+            cell.title = cell.title ? `${cell.title}\n${message}` : message
+        }
+    }
+}
+
 function makeRefBelpostValue(elem) {
     if (!GM_config.get("ImagesAndLinksInTags")) return
     if (elem.innerHTML.match(/^[0-9]+$/)) {
@@ -17207,6 +17233,7 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         valueCell.classList.add("fixme-tag")
         valueCell.title = t("objectPage.valueStartsWithKey")
     }
+    return { key: rawKey, value: valueCell.textContent }
 }
 
 //<editor-fold desc="" defaultstate="collapsed">
@@ -17237,13 +17264,22 @@ function makeLinksInVersionTagClickable(row, objType) {
     const keyCell = row.querySelector("th")
     if (!keyCell) return
     const valueCell = row.querySelector("td .current-value-span") ? row.querySelector("td .current-value-span") : row.querySelector("td")
-    handleTagValue(row, keyCell, valueCell, objType, true)
+    return handleTagValue(row, keyCell, valueCell, objType, true)
 }
 
 function makeLinksInVersionTagsClickable() {
-    document
-        .querySelectorAll(".browse-tag-list tr")
-        .forEach(row => makeLinksInVersionTagClickable(row, location.pathname.match(/\/(node|way|relation)\/(\d+)/)?.[1]))
+    const object_type = location.pathname.match(/\/(node|way|relation)\/(\d+)/)?.[1]
+    for (const table of document.querySelectorAll(".browse-tag-list")) {
+        const tags = new Map()
+        for (const row of table.querySelectorAll("tr")) {
+            const tag = makeLinksInVersionTagClickable(row, object_type)
+            if (tag) {
+                tags.set(tag.key, { row, value: tag.value })
+            }
+        }
+        validateTagCombinations(tags)
+    }
+
     const tagsTable = document.querySelector(".browse-tag-list")
     if (tagsTable) {
         tagsTable.parentElement.previousElementSibling.title = t("historyDiff.tagsCount", {
@@ -21576,8 +21612,9 @@ function makeLinksInChangesetObjectRowClickable(row, objType) {
         if (needValidateTrackingParamsInContact(key)) {
             makeContactValue(valueCell, key)
         }
+        return { key: rawKey, value: valueCell.textContent }
     } else {
-        handleTagValue(row, keyCell, valueCell, objType, false)
+        return handleTagValue(row, keyCell, valueCell, objType, false)
     }
 }
 

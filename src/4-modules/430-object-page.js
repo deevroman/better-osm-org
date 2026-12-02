@@ -26,13 +26,22 @@ function makeLinksInVersionTagClickable(row, objType) {
     const keyCell = row.querySelector("th")
     if (!keyCell) return
     const valueCell = row.querySelector("td .current-value-span") ? row.querySelector("td .current-value-span") : row.querySelector("td")
-    handleTagValue(row, keyCell, valueCell, objType, true)
+    return handleTagValue(row, keyCell, valueCell, objType, true)
 }
 
 function makeLinksInVersionTagsClickable() {
-    document
-        .querySelectorAll(".browse-tag-list tr")
-        .forEach(row => makeLinksInVersionTagClickable(row, location.pathname.match(/\/(node|way|relation)\/(\d+)/)?.[1]))
+    const object_type = location.pathname.match(/\/(node|way|relation)\/(\d+)/)?.[1]
+    for (const table of document.querySelectorAll(".browse-tag-list")) {
+        const tags = new Map()
+        for (const row of table.querySelectorAll("tr")) {
+            const tag = makeLinksInVersionTagClickable(row, object_type)
+            if (tag) {
+                tags.set(tag.key, { row, value: tag.value })
+            }
+        }
+        validateTagCombinations(tags)
+    }
+
     const tagsTable = document.querySelector(".browse-tag-list")
     if (tagsTable) {
         tagsTable.parentElement.previousElementSibling.title = t("historyDiff.tagsCount", {
