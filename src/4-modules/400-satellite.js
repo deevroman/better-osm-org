@@ -362,7 +362,8 @@ function registerCustomStylePopupStyles() {
         "custom-vector-style-popup",
         () => `
             .vector-tiles-selector-popup {
-                position: relative;
+                position: absolute;
+                top: 55px;
                 width: fit-content;
                 max-height: calc(100vh - 55px);
                 overflow-y: auto;
@@ -383,7 +384,8 @@ function registerCustomStylePopupStyles() {
         "custom-tile-popup",
         () => `
             .map-layers-selector-popup {
-                position: relative;
+                position: absolute;
+                top: 55px;
                 width: fit-content;
                 max-height: calc(100vh - 55px);
                 overflow-y: auto;
