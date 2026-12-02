@@ -26345,10 +26345,15 @@ async function addHoverForRelationMembers() {
             infoBtn.classList.add("completed")
             infoBtn.style.fontSize = "large"
             infoBtn.style.cursor = "progress"
+            if (!document.querySelector(".secondary-actions")) {
+                // deleted object
+                infoBtn.style.display = "none"
+            }
 
             document.querySelector("#sidebar_content h4:last-of-type").appendChild(document.createTextNode("\xA0"))
             document.querySelector("#sidebar_content h4:last-of-type").appendChild(infoBtn)
         }
+
         /** @type {{elements: (NodeVersion|WayVersion|RelationVersion)[]}} */
         const topRelationFullData = await fetchJSONWithCache(osm_server.apiBase + "relation" + "/" + relation_id + "/full.json")
 
