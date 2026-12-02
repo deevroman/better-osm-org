@@ -16744,7 +16744,7 @@ function makeTypeValue(elem, objType) {
 function validateTagCombinations(tags) {
     const levels = tags.get("building:levels")
     const minLevel = tags.get("building:min_level")
-    if (!levels || !minLevel) {
+    if (!levels || !minLevel || !levels.value.trim() || !minLevel.value.trim()) {
         return
     }
 
