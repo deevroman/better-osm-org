@@ -76,6 +76,7 @@ _translations["hr"] = {
         dragAndDropViewers: "Povuci i ispusti za .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Uvijek otvori 3D preglednike zgrada u novoj kartici",
         betterTaginfo: "Dodaj nove gumbe u Taginfo",
+        betterForum: "Poboljšanja foruma",
         defaultZoomKeysBehaviour: "Nemoj udvostručiti korak zumiranja gumba +/-",
         addLocationFromNominatim: "Dodaj lokaciju iz Nominatima za changesete i bilješke",
         overpassInstance:
