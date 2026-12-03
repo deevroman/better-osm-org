@@ -652,6 +652,9 @@ _translations["en"] = {
         conditionalMustContainAt: ":conditional tag value must be contain @",
         valueStartsWithKey: "tag value starts with its key",
         minLevelExceedsLevels: "building:min_level exceeds building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals conflicts with crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled conflicts with crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked conflicts with crossing:markings",
         emptyPartAfterAt: "empty part after @",
         emptyPartBeforeAt: "empty part before @",
         emptyPartBetweenAt: "empty part between @",
@@ -1614,6 +1617,9 @@ _translations["ru"] = {
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
         valueStartsWithKey: "значение тега начинается с его ключа",
         minLevelExceedsLevels: "building:min_level больше building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals противоречит crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled противоречит crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked противоречит указанной разметке crossing:markings",
         emptyPartAfterAt: "пустая часть после @",
         emptyPartBeforeAt: "пустая часть перед @",
         emptyPartBetweenAt: "пустая часть между @",
@@ -16745,6 +16751,41 @@ function makeTypeValue(elem, objType) {
 }
 
 function validateTagCombinations(tags) {
+    validateBuildingLevels(tags)
+    validateCrossingTags(tags)
+}
+
+function validateCrossingTags(tags) {
+    const crossing = tags.get("crossing")
+    const signals = tags.get("crossing:signals")
+    if (crossing?.value === "traffic_signals" && signals?.value === "no") {
+        markConflictingTags([crossing, signals], "objectPage.conflictingCrossingSignals")
+    }
+    if (crossing?.value === "uncontrolled" && signals?.value === "yes") {
+        markConflictingTags([crossing, signals], "objectPage.uncontrolledCrossingWithSignals")
+    }
+    const markings = tags.get("crossing:markings")
+    const markedValues = [
+        "yes",
+        "lines",
+        "lines:paired",
+        "dashes",
+        "dots",
+        "zebra",
+        "zebra:double",
+        "zebra:paired",
+        "zebra:bicolour",
+        "ladder",
+        "ladder:skewed",
+        "ladder:paired",
+        "pictograms",
+    ]
+    if (crossing?.value === "unmarked" && markings?.value.split(";").some(value => markedValues.includes(value.trim()))) {
+        markConflictingTags([crossing, markings], "objectPage.unmarkedCrossingWithMarkings")
+    }
+}
+
+function validateBuildingLevels(tags) {
     const levels = tags.get("building:levels")
     const minLevel = tags.get("building:min_level")
     if (!levels || !minLevel || !levels.value.trim() || !minLevel.value.trim()) {
@@ -16757,11 +16798,16 @@ function validateTagCombinations(tags) {
         return
     }
 
-    for (const tag of [levels, minLevel]) {
+    markConflictingTags([levels, minLevel], "objectPage.minLevelExceedsLevels")
+}
+
+function markConflictingTags(tags, messageKey) {
+    for (const tag of tags) {
         const cell = tag.row.querySelector("td .current-value-span") ?? tag.row.querySelector("td")
         if (!cell) continue
         cell.classList.add("fixme-tag")
-        const message = t("objectPage.minLevelExceedsLevels")
+        cell.querySelectorAll("a").forEach(a => a.classList.add("fixme-tag"))
+        const message = t(messageKey)
         if (!cell.title.split("\n").includes(message)) {
             cell.title = cell.title ? `${cell.title}\n${message}` : message
         }
