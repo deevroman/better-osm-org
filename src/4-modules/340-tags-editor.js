@@ -337,7 +337,7 @@ function addTagsEditorButton() {
     if (document.querySelector(".better_edit_tags_class")) return
     if (document.querySelector(".btn.btn-danger") !== null) return
     if (!document.querySelector(".secondary-actions")) return
-    if (location.pathname.includes("/history/") && document.querySelector('a[href^="/redactions/"]')) return
+    if (location.pathname.includes("/history/") && document.querySelector('a[href^="/redactions/"]:not([rel])')) return
 
     const link = document.createElement("a")
     link.text = "Edit Tags"
