@@ -210,12 +210,15 @@ const local_server = {
     origin: "http://localhost:3000",
 }
 
+const osm_forum_origin = "https://community.openstreetmap.org"
+
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
     else if (location.origin === dev_server.origin) return dev_server
     else if (location.origin === ohm_prod_server.origin) return ohm_prod_server
     else if (location.origin === ogf_prod_server.origin) return ogf_prod_server
     else if (location.origin === local_server.origin) return local_server
+    else if (location.origin === osm_forum_origin) return prod_server
     else return null
 })()
 
@@ -227,8 +230,10 @@ function isOGFServer() {
     return location.origin === ogf_prod_server.origin
 }
 
+const _isOsmWebsiteInstance = !!osm_server && location.origin !== osm_forum_origin
+
 function isOsmServer() {
-    return !!osm_server
+    return _isOsmWebsiteInstance
 }
 
 function isIdeditorInstance() {

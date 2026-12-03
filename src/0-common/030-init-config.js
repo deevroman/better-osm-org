@@ -548,6 +548,12 @@ const configOptions = {
             default: "checked",
             labelPos: "right",
         },
+        BetterForum: {
+            label: t("config.betterForum"),
+            type: "checkbox",
+            default: "checked",
+            labelPos: "right",
+        },
         DragAndDropViewers: {
             label: t("config.dragAndDropViewers"),
             type: "checkbox",

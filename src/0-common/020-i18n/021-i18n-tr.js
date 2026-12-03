@@ -77,6 +77,7 @@ _translations["tr"] = {
         dragAndDropViewers: ".geojson, .jpg, .gpx, .osm için sürükle bırak",
         viewer3DInNewTab: "Bina 3B görüntüleyicilerini her zaman yeni sekmede aç",
         betterTaginfo: "Taginfo'ya yeni düğmeler ekle",
+        betterForum: "Forum iyileştirmeleri",
         defaultZoomKeysBehaviour: "+/- düğmelerinin yakınlaştırma adımını ikiye katlamaz",
         addLocationFromNominatim: "Değişiklik setleri ve notlar için Nominatim'den konum ekle",
         overpassInstance:

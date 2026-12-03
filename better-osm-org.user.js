@@ -62,6 +62,7 @@
 // @match        https://wiki.openstreetmap.org/wiki/Proposal:*
 // @match        https://wiki.openstreetmap.org/wiki/Proposal%3A*
 // @exclude      https://taginfo.openstreetmap.org/embed/*
+// @match        https://community.openstreetmap.org/*
 // @match        https://github.com/openstreetmap/openstreetmap-website/issues/new*
 // @match        https://github.com/openstreetmap/id/issues/new*
 // @match        https://github.com/Zverik/osmtags-editor/issues/new*
@@ -299,6 +300,7 @@ _translations["en"] = {
         dragAndDropViewers: "Drag&Drop for .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Open buildings 3D viewers always in new tab",
         betterTaginfo: "Add new buttons in Taginfo",
+        betterForum: "Forum improvements",
         defaultZoomKeysBehaviour: "Do not double the zoom step of the buttons +/-",
         addLocationFromNominatim: "Add location from Nominatim for changesets and notes",
         overpassInstance:
@@ -779,6 +781,7 @@ _translations["tr"] = {
         dragAndDropViewers: ".geojson, .jpg, .gpx, .osm için sürükle bırak",
         viewer3DInNewTab: "Bina 3B görüntüleyicilerini her zaman yeni sekmede aç",
         betterTaginfo: "Taginfo'ya yeni düğmeler ekle",
+        betterForum: "Forum iyileştirmeleri",
         defaultZoomKeysBehaviour: "+/- düğmelerinin yakınlaştırma adımını ikiye katlamaz",
         addLocationFromNominatim: "Değişiklik setleri ve notlar için Nominatim'den konum ekle",
         overpassInstance:
@@ -1248,6 +1251,7 @@ _translations["ru"] = {
         dragAndDropViewers: "Drag&Drop для .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Открывать 3D-просмотрщики зданий в новой вкладке",
         betterTaginfo: "Добавить новые кнопки в Taginfo",
+        betterForum: "Улучшения форума",
         defaultZoomKeysBehaviour: "Не удваивать шаг зума для кнопок +/-",
         addLocationFromNominatim: "Отображать адрес из Nominatim для правок и заметок",
         overpassInstance:
@@ -1745,6 +1749,7 @@ _translations["de"] = {
         dragAndDropViewers: "Drag&Drop für .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "3D-Gebäude-Viewer immer in einem neuen Tab öffnen",
         betterTaginfo: "Neue Schaltflächen in Taginfo hinzufügen",
+        betterForum: "Verbesserungen für das Forum",
         defaultZoomKeysBehaviour: "Zoomschritt der +/- Schaltflächen nicht verdoppeln",
         addLocationFromNominatim: "Standort aus Nominatim für Changesets und Hinweise hinzufügen",
         overpassInstance:
@@ -2215,6 +2220,7 @@ _translations["fr"] = {
         dragAndDropViewers: "Glisser-déposer pour .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Toujours ouvrir les visualiseurs 3D de bâtiments dans un nouvel onglet",
         betterTaginfo: "Ajouter de nouveaux boutons dans Taginfo",
+        betterForum: "Améliorations du forum",
         defaultZoomKeysBehaviour: "Ne pas doubler le pas de zoom des boutons +/-",
         addLocationFromNominatim: "Ajouter l'emplacement depuis Nominatim pour les changesets et les notes",
         overpassInstance:
@@ -2684,6 +2690,7 @@ _translations["hr"] = {
         dragAndDropViewers: "Povuci i ispusti za .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Uvijek otvori 3D preglednike zgrada u novoj kartici",
         betterTaginfo: "Dodaj nove gumbe u Taginfo",
+        betterForum: "Poboljšanja foruma",
         defaultZoomKeysBehaviour: "Nemoj udvostručiti korak zumiranja gumba +/-",
         addLocationFromNominatim: "Dodaj lokaciju iz Nominatima za changesete i bilješke",
         overpassInstance:
@@ -3151,6 +3158,7 @@ _translations["uk"] = {
         dragAndDropViewers: "Drag&Drop для .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Завжди відкривати 3D-переглядачі будівель у новій вкладці",
         betterTaginfo: "Додати нові кнопки в Taginfo",
+        betterForum: "Покращення форуму",
         defaultZoomKeysBehaviour: "Не подвоювати крок масштабування для кнопок +/-",
         addLocationFromNominatim: "Додати локацію з Nominatim для наборів змін і нотаток",
         overpassInstance:
@@ -3800,12 +3808,15 @@ const local_server = {
     origin: "http://localhost:3000",
 }
 
+const osm_forum_origin = "https://community.openstreetmap.org"
+
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
     else if (location.origin === dev_server.origin) return dev_server
     else if (location.origin === ohm_prod_server.origin) return ohm_prod_server
     else if (location.origin === ogf_prod_server.origin) return ogf_prod_server
     else if (location.origin === local_server.origin) return local_server
+    else if (location.origin === osm_forum_origin) return prod_server
     else return null
 })()
 
@@ -3817,8 +3828,10 @@ function isOGFServer() {
     return location.origin === ogf_prod_server.origin
 }
 
+const _isOsmWebsiteInstance = !!osm_server && location.origin !== osm_forum_origin
+
 function isOsmServer() {
-    return !!osm_server
+    return _isOsmWebsiteInstance
 }
 
 function isIdeditorInstance() {
@@ -4882,6 +4895,12 @@ const configOptions = {
         BetterTaginfo: {
             section: [t("config.sectionOther")],
             label: t("config.betterTaginfo"),
+            type: "checkbox",
+            default: "checked",
+            labelPos: "right",
+        },
+        BetterForum: {
+            label: t("config.betterForum"),
             type: "checkbox",
             default: "checked",
             labelPos: "right",
@@ -37467,6 +37486,69 @@ function setupOSMWebsite() {
 
 //</editor-fold>
 
+//<editor-fold desc="forum" defaultstate="collapsed">
+
+async function setupUsercard(elem) {
+    const forumUsernameWrapper = elem.querySelector(".name-username-wrapper:not(.better)")
+    if (!forumUsernameWrapper) {
+        return
+    }
+    forumUsernameWrapper.classList.add("better")
+
+    function extractUsername() {
+        return forumUsernameWrapper.textContent.trim()
+    }
+    const username = extractUsername()
+    let userInfo = await getCachedUserInfo(username)
+    if (username !== extractUsername()) {
+        userInfo = await getCachedUserInfo(extractUsername())
+    }
+    const names = elem.querySelector(".names")
+
+    const wrapper = document.createElement("div")
+    names.appendChild(wrapper)
+
+    const link = document.createElement("a")
+    link.textContent = "OSM: "
+    link.setAttribute("href", prod_server.origin + "/user/" + username)
+    link.setAttribute("target", "_blank")
+
+    wrapper.appendChild(link)
+
+    const account_created = document.createElement("time")
+    account_created.setAttribute("datetime", userInfo.account_created)
+    account_created.textContent = new Date(userInfo.account_created).toISOString().slice(0, 10)
+    wrapper.appendChild(account_created)
+
+    wrapper.appendChild(document.createTextNode("\xA0"))
+
+    const historyLink = document.createElement("a")
+    historyLink.textContent = "🖌: " + userInfo.changesets?.count
+    historyLink.setAttribute("href", prod_server.origin + "/user/" + username + "/history")
+    historyLink.setAttribute("target", "_blank")
+    wrapper.appendChild(historyLink)
+}
+
+let usercardObserver = null
+
+function setupForum() {
+    if (!GM_config.get("BetterForum")) return
+
+    const user_card = document.querySelector("#user-card")
+    if (user_card && !usercardObserver) {
+        void setupUsercard(user_card)
+        usercardObserver = new MutationObserver(function (_, observer) {
+            observer.disconnect()
+            setupUsercard(user_card).then(() => {
+                observer.observe(user_card, { subtree: true, childList: true })
+            })
+        })
+        usercardObserver.observe(user_card, { subtree: true, childList: true })
+    }
+}
+
+//</editor-fold>
+
 //<editor-fold desc="taginfo" defaultstate="collapsed">
 
 async function saveCurrentRegionalInstance(value, name) {
@@ -38161,6 +38243,15 @@ function _main() {
         new MutationObserver(
             (function fn() {
                 queueMicrotask(setupTaginfo)
+                return fn
+            })(),
+        ).observe(document, { subtree: true, childList: true })
+        return
+    }
+    if (location.origin === osm_forum_origin && GM_config.get("BetterForum")) {
+        new MutationObserver(
+            (function fn() {
+                queueMicrotask(setupForum)
                 return fn
             })(),
         ).observe(document, { subtree: true, childList: true })

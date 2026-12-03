@@ -25,6 +25,15 @@ function _main() {
         ).observe(document, { subtree: true, childList: true })
         return
     }
+    if (location.origin === osm_forum_origin && GM_config.get("BetterForum")) {
+        new MutationObserver(
+            (function fn() {
+                queueMicrotask(setupForum)
+                return fn
+            })(),
+        ).observe(document, { subtree: true, childList: true })
+        return
+    }
     if (isOsmServer()) {
         setupOSMWebsite()
     }

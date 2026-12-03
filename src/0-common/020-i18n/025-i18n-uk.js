@@ -77,6 +77,7 @@ _translations["uk"] = {
         dragAndDropViewers: "Drag&Drop для .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Завжди відкривати 3D-переглядачі будівель у новій вкладці",
         betterTaginfo: "Додати нові кнопки в Taginfo",
+        betterForum: "Покращення форуму",
         defaultZoomKeysBehaviour: "Не подвоювати крок масштабування для кнопок +/-",
         addLocationFromNominatim: "Додати локацію з Nominatim для наборів змін і нотаток",
         overpassInstance:
