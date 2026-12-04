@@ -21167,12 +21167,10 @@ function transformDiffWithColors() {
         })
     }
     let hasRedacted = false
-    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]):not(.unredacted))')).forEach(
-        x => {
-            x.classList.add("hidden-version")
-            hasRedacted = true
-        },
-    )
+    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]):not(.unredacted))'), x => {
+        x.classList.add("hidden-version")
+        hasRedacted = true
+    })
     if (hasRedacted) {
         try {
             setupViewRedactions()
