@@ -20081,11 +20081,11 @@ async function restoreObjectHistory(showUnredactedBtn) {
         ?.textContent?.match(/(^.*#)/gms)
         ?.at(0)
 
-    const redactedVersions = Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]))'))
+    const redactedVersions = Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href^="/redactions/"]:not([rel]))'))
 
     let versions
     for (const elem of redactedVersions) {
-        elem.querySelector(':scope a[href*="/redactions/"]:not([rel])').classList.add("unredacted")
+        elem.querySelector(':scope a[href^="/redactions/"]:not([rel])').classList.add("unredacted")
         const version = elem.textContent.match(/(\d+).*(\d+)/)[1]
         console.log(`Processing v${version}`)
         elem.childNodes[0].textContent = elem.childNodes[0].textContent.match(/(\..*$)/gm)[0].slice(1)
@@ -20799,7 +20799,7 @@ function transformDiffWithColors() {
     ]
     const oldToNewHtmlVersions = Array.from(
         document.querySelectorAll(
-            '#element_versions_list > div:not(.processed):not([way-version="inter"]):not(:has(a[href*="/redactions/"]:not([rel]):not(.unredacted)))',
+            '#element_versions_list > div:not(.processed):not([way-version="inter"]):not(:has(a[href^="/redactions/"]:not([rel]):not(.unredacted)))',
         ),
     ).toReversed()
 
@@ -21242,7 +21242,7 @@ function transformDiffWithColors() {
         })
     }
     let hasRedacted = false
-    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]):not(.unredacted))'), x => {
+    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href^="/redactions/"]:not([rel]):not(.unredacted))'), x => {
         x.classList.add("hidden-version")
         hasRedacted = true
     })
@@ -27194,7 +27194,7 @@ function makeVersionPageBetter() {
     const browseSectionSelector = document.querySelector("#sidebar_content_frame")
         ? "#sidebar_content > turbo-frame > div:first-of-type"
         : document.querySelector("#element_versions_list")
-          ? '#element_versions_list > div:not(:has(a[href*="/redactions/"]:not([rel]):not(.unredacted)))'
+          ? '#element_versions_list > div:not(:has(a[href^="/redactions/"]:not([rel]):not(.unredacted)))'
           : "#sidebar_content > div:first-of-type"
     if (!document.querySelector(".find-user-btn")) {
         try {
