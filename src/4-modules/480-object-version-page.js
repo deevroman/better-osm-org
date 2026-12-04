@@ -1218,7 +1218,7 @@ function makeVersionPageBetter() {
     const browseSectionSelector = document.querySelector("#sidebar_content_frame")
         ? "#sidebar_content > turbo-frame > div:first-of-type"
         : document.querySelector("#element_versions_list")
-          ? '#element_versions_list > div:not(:has(a[href*="/redactions/"]:not([rel]):not(.unredacted)))'
+          ? '#element_versions_list > div:not(:has(a[href^="/redactions/"]:not([rel]):not(.unredacted)))'
           : "#sidebar_content > div:first-of-type"
     if (!document.querySelector(".find-user-btn")) {
         try {
