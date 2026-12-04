@@ -1214,8 +1214,7 @@ function makeVersionPageBetter() {
     if (!match) {
         return
     }
-    externalizeLinks(document.querySelectorAll("#sidebar_content p a"))
-    externalizeLinks(document.querySelectorAll("#sidebar_content table a"))
+    externalizeLinks(document.querySelectorAll("#sidebar_content :is(p, table) a"))
     const browseSectionSelector = document.querySelector("#sidebar_content_frame")
         ? "#sidebar_content > turbo-frame > div:first-of-type"
         : document.querySelector("#element_versions_list")

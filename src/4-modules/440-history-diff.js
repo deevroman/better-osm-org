@@ -3738,8 +3738,7 @@ function transformDiffWithColors() {
 function addDiffInHistory(reason = "url_change") {
     makeHeaderPartsClickable()
     addHistoryLink()
-    externalizeLinks(document.querySelectorAll("#sidebar_content p a"))
-    externalizeLinks(document.querySelectorAll("#sidebar_content table a"))
+    externalizeLinks(document.querySelectorAll("#sidebar_content :is(p, table) a"))
     if (!location.pathname.match(/\/(node|way|relation)\/[0-9]+\/history\/?$/)) {
         return
     }
