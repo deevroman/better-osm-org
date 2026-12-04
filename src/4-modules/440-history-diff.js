@@ -3274,6 +3274,11 @@ function transformDiffWithColors() {
         ),
     ).toReversed()
 
+    const valuesLinks = new Map()
+    document.querySelectorAll("#element_versions_list > div table td a").forEach(a => {
+        valuesLinks.set(a.textContent, a.href)
+    })
+
     for (let verInd = 0; verInd < oldToNewHtmlVersions.length; verInd++) {
         const ver = oldToNewHtmlVersions[verInd]
 
@@ -3350,10 +3355,6 @@ function transformDiffWithColors() {
             }
         }
 
-        const valuesLinks = new Map()
-        document.querySelectorAll("#element_versions_list > div table td a").forEach(a => {
-            valuesLinks.set(a.textContent, a.href)
-        })
         const showPreviousTagValue = GM_config.get("ShowPreviousTagValue", true)
         const lastTags = versions.at(-1).tags
         // add/modification
