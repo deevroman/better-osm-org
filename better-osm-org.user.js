@@ -8569,6 +8569,21 @@ async function tryFindDeletedChangesetAuthorViaDiffs(datetime, targetChangesetID
 
 const userCemeteryPrefix = "https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/uid"
 
+async function findUserIdsByUsername(username) {
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username))
+    const prefix = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 3)
+    const url = `https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/username/${prefix}.csv`
+    const res = await externalFetchRetry({ url })
+    if (res.status !== 200) return []
+    for (const line of res.responseText.split("\n")) {
+        const [name, ...ids] = line.split(",")
+        if (name === username) return ids.map(Number)
+    }
+    return []
+}
+
 /**
  * @param {number|string} userId
  * @return {Promise<[{names: []}]|{error: string}>}
@@ -29582,6 +29597,24 @@ out meta;
 }
 
 async function makeDeletedProfileByUsername(user, webArchiveLink, div, processIDs) {
+    if (osm_server === prod_server) {
+        try {
+            const ids = await findUserIdsByUsername(decodeURI(user))
+            if (ids.length) {
+                webArchiveLink.after(makeOSMChaLinkInUserProfile(decodeURI(user)))
+                const result = document.createElement("p")
+                div.appendChild(result)
+                result.title = "users-attic"
+                await processIDs(
+                    ids.map(id => ({ id })),
+                    result,
+                )
+                return
+            }
+        } catch (error) {
+            console.warn("User lookup in users-attic failed", error)
+        }
+    }
     const data = await whosthatInfoRequest(user)
     if (data.length) {
         webArchiveLink.after(makeOSMChaLinkInUserProfile(decodeURI(user)))
@@ -37570,35 +37603,64 @@ async function setupUsercard(elem) {
     function extractUsername() {
         return forumUsernameWrapper.textContent.trim()
     }
-    const username = extractUsername()
-    let userInfo = await getCachedUserInfo(username)
-    if (username !== extractUsername()) {
-        userInfo = await getCachedUserInfo(extractUsername())
+    async function findForumUsersByName(username) {
+        try {
+            const user = await getCachedUserInfo(username)
+            if (user && !user.infoFromApiNotFound) return [user]
+        } catch (error) {
+            console.warn("User lookup by username failed", error)
+        }
+        try {
+            const ids = await findUserIdsByUsername(username)
+            if (ids.length) {
+                const results = await Promise.allSettled(ids.map(id => fetchJSONWithCache(prod_server.apiBase + "user/" + id + ".json")))
+                const users = results.flatMap(result => (result.status === "fulfilled" && result.value?.user ? [result.value.user] : []))
+                if (users.length) return users
+            }
+        } catch (error) {
+            console.warn("User lookup in users-attic failed", error)
+        }
+        return []
     }
+    async function findForumUsers(username) {
+        const users = await findForumUsersByName(username)
+        if (users.length || !username.includes("_")) return users
+        return await findForumUsersByName(username.replaceAll("_", " "))
+    }
+    let forumUsername = extractUsername()
+    let users = await findForumUsers(forumUsername)
+    if (forumUsername !== extractUsername()) {
+        forumUsername = extractUsername()
+        users = await findForumUsers(forumUsername)
+    }
+    if (!users.length || forumUsername !== extractUsername()) return
     const names = elem.querySelector(".names")
 
-    const wrapper = document.createElement("div")
-    names.appendChild(wrapper)
+    for (const userInfo of users) {
+        const username = userInfo.display_name ?? forumUsername
+        const wrapper = document.createElement("div")
+        names.appendChild(wrapper)
 
-    const link = document.createElement("a")
-    link.textContent = "OSM: "
-    link.setAttribute("href", prod_server.origin + "/user/" + username)
-    link.setAttribute("target", "_blank")
+        const link = document.createElement("a")
+        link.textContent = users.length > 1 ? `OSM: ${username} ` : "OSM: "
+        link.setAttribute("href", prod_server.origin + "/user/" + encodeURIComponent(username))
+        link.setAttribute("target", "_blank")
 
-    wrapper.appendChild(link)
+        wrapper.appendChild(link)
 
-    const account_created = document.createElement("time")
-    account_created.setAttribute("datetime", userInfo.account_created)
-    account_created.textContent = new Date(userInfo.account_created).toISOString().slice(0, 10)
-    wrapper.appendChild(account_created)
+        const account_created = document.createElement("time")
+        account_created.setAttribute("datetime", userInfo.account_created)
+        account_created.textContent = new Date(userInfo.account_created).toISOString().slice(0, 10)
+        wrapper.appendChild(account_created)
 
-    wrapper.appendChild(document.createTextNode("\xA0"))
+        wrapper.appendChild(document.createTextNode("\xA0"))
 
-    const historyLink = document.createElement("a")
-    historyLink.textContent = "🖌: " + userInfo.changesets?.count
-    historyLink.setAttribute("href", prod_server.origin + "/user/" + username + "/history")
-    historyLink.setAttribute("target", "_blank")
-    wrapper.appendChild(historyLink)
+        const historyLink = document.createElement("a")
+        historyLink.textContent = "🖌: " + userInfo.changesets?.count
+        historyLink.setAttribute("href", prod_server.origin + "/user/" + encodeURIComponent(username) + "/history")
+        historyLink.setAttribute("target", "_blank")
+        wrapper.appendChild(historyLink)
+    }
 }
 
 let usercardObserver = null

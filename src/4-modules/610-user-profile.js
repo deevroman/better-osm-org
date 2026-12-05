@@ -71,6 +71,24 @@ out meta;
 }
 
 async function makeDeletedProfileByUsername(user, webArchiveLink, div, processIDs) {
+    if (osm_server === prod_server) {
+        try {
+            const ids = await findUserIdsByUsername(decodeURI(user))
+            if (ids.length) {
+                webArchiveLink.after(makeOSMChaLinkInUserProfile(decodeURI(user)))
+                const result = document.createElement("p")
+                div.appendChild(result)
+                result.title = "users-attic"
+                await processIDs(
+                    ids.map(id => ({ id })),
+                    result,
+                )
+                return
+            }
+        } catch (error) {
+            console.warn("User lookup in users-attic failed", error)
+        }
+    }
     const data = await whosthatInfoRequest(user)
     if (data.length) {
         webArchiveLink.after(makeOSMChaLinkInUserProfile(decodeURI(user)))
