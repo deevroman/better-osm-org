@@ -76,6 +76,7 @@ _translations["en"] = {
         dragAndDropViewers: "Drag&Drop for .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Open buildings 3D viewers always in new tab",
         betterTaginfo: "Add new buttons in Taginfo",
+        betterForum: "Forum improvements",
         defaultZoomKeysBehaviour: "Do not double the zoom step of the buttons +/-",
         addLocationFromNominatim: "Add location from Nominatim for changesets and notes",
         overpassInstance:
@@ -429,6 +430,9 @@ _translations["en"] = {
         conditionalMustContainAt: ":conditional tag value must be contain @",
         valueStartsWithKey: "tag value starts with its key",
         minLevelExceedsLevels: "building:min_level exceeds building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals conflicts with crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled conflicts with crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked conflicts with crossing:markings",
         emptyPartAfterAt: "empty part after @",
         emptyPartBeforeAt: "empty part before @",
         emptyPartBetweenAt: "empty part between @",

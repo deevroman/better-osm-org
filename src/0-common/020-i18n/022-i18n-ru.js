@@ -78,6 +78,7 @@ _translations["ru"] = {
         dragAndDropViewers: "Drag&Drop для .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Открывать 3D-просмотрщики зданий в новой вкладке",
         betterTaginfo: "Добавить новые кнопки в Taginfo",
+        betterForum: "Улучшения форума",
         defaultZoomKeysBehaviour: "Не удваивать шаг зума для кнопок +/-",
         addLocationFromNominatim: "Отображать адрес из Nominatim для правок и заметок",
         overpassInstance:
@@ -447,6 +448,9 @@ _translations["ru"] = {
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
         valueStartsWithKey: "значение тега начинается с его ключа",
         minLevelExceedsLevels: "building:min_level больше building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals противоречит crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled противоречит crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked противоречит указанной разметке crossing:markings",
         emptyPartAfterAt: "пустая часть после @",
         emptyPartBeforeAt: "пустая часть перед @",
         emptyPartBetweenAt: "пустая часть между @",

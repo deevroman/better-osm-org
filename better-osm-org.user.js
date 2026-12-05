@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Better osm.org
 // @name:ru         Better osm.org
-// @version         1.8.4
+// @version         1.8.5
 // @changelog       v1.8.3: support fotoshi=* tags, add lat/lon into opening_hours link,
 // @changelog       v1.8.0: use red color for Overpass search results, fix sidebar jumps
 // @changelog       v1.7.7: indoor viewers link for object with indoor=*, shop=mall, comment button in Edit Tags
@@ -62,6 +62,7 @@
 // @match        https://wiki.openstreetmap.org/wiki/Proposal:*
 // @match        https://wiki.openstreetmap.org/wiki/Proposal%3A*
 // @exclude      https://taginfo.openstreetmap.org/embed/*
+// @match        https://community.openstreetmap.org/*
 // @match        https://github.com/openstreetmap/openstreetmap-website/issues/new*
 // @match        https://github.com/openstreetmap/id/issues/new*
 // @match        https://github.com/Zverik/osmtags-editor/issues/new*
@@ -299,6 +300,7 @@ _translations["en"] = {
         dragAndDropViewers: "Drag&Drop for .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Open buildings 3D viewers always in new tab",
         betterTaginfo: "Add new buttons in Taginfo",
+        betterForum: "Forum improvements",
         defaultZoomKeysBehaviour: "Do not double the zoom step of the buttons +/-",
         addLocationFromNominatim: "Add location from Nominatim for changesets and notes",
         overpassInstance:
@@ -652,6 +654,9 @@ _translations["en"] = {
         conditionalMustContainAt: ":conditional tag value must be contain @",
         valueStartsWithKey: "tag value starts with its key",
         minLevelExceedsLevels: "building:min_level exceeds building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals conflicts with crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled conflicts with crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked conflicts with crossing:markings",
         emptyPartAfterAt: "empty part after @",
         emptyPartBeforeAt: "empty part before @",
         emptyPartBetweenAt: "empty part between @",
@@ -776,6 +781,7 @@ _translations["tr"] = {
         dragAndDropViewers: ".geojson, .jpg, .gpx, .osm için sürükle bırak",
         viewer3DInNewTab: "Bina 3B görüntüleyicilerini her zaman yeni sekmede aç",
         betterTaginfo: "Taginfo'ya yeni düğmeler ekle",
+        betterForum: "Forum iyileştirmeleri",
         defaultZoomKeysBehaviour: "+/- düğmelerinin yakınlaştırma adımını ikiye katlamaz",
         addLocationFromNominatim: "Değişiklik setleri ve notlar için Nominatim'den konum ekle",
         overpassInstance:
@@ -896,6 +902,16 @@ _translations["tr"] = {
         conflict: "Çakışma",
     },
     overpassSearch: {
+        title: "Overpass araması",
+        examples: "Seçici örnekleri:",
+        selector: "Seçici",
+        help: "Dünya genelinde aramak için sona ! ekleyin.",
+        hideObjectsHelp: "Nesneleri haritadan gizlemek için Alt tuşuna basın.",
+        snapshotDate: "Anlık görüntü tarihi",
+        preview: "Gönderilecek sorgu",
+        editQuery: "Sorgunun tamamını düzenle",
+        cancel: "İptal",
+        search: "Ara",
         httpError: "Hata. HTTP kodu: {status}",
         httpErrorWithQuery: "Hata. HTTP kodu: {status}\nGönderilen istek:\n\n{query}",
         invalidQuery: "geçersiz sorgu",
@@ -1120,6 +1136,11 @@ _translations["tr"] = {
         gpsTrackerPosition: "Mavi — GPS izleyiciden gelen konum\nTuruncu — tahmini gerçek konum",
         roofOrientationAcrossAlong: 'roof:orientation değeri "across" veya "along" olmalıdır',
         conditionalMustContainAt: ":conditional etiket değeri @ içermelidir",
+        valueStartsWithKey: "etiket değeri kendi anahtarıyla başlıyor",
+        minLevelExceedsLevels: "building:min_level, building:levels değerinden büyük",
+        conflictingCrossingSignals: "crossing=traffic_signals, crossing:signals=no ile çelişiyor",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled, crossing:signals=yes ile çelişiyor",
+        unmarkedCrossingWithMarkings: "crossing=unmarked, crossing:markings ile çelişiyor",
         emptyPartAfterAt: "@ sonrasında boş bölüm",
         emptyPartBeforeAt: "@ öncesinde boş bölüm",
         emptyPartBetweenAt: "@ arasında boş bölüm",
@@ -1245,6 +1266,7 @@ _translations["ru"] = {
         dragAndDropViewers: "Drag&Drop для .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Открывать 3D-просмотрщики зданий в новой вкладке",
         betterTaginfo: "Добавить новые кнопки в Taginfo",
+        betterForum: "Улучшения форума",
         defaultZoomKeysBehaviour: "Не удваивать шаг зума для кнопок +/-",
         addLocationFromNominatim: "Отображать адрес из Nominatim для правок и заметок",
         overpassInstance:
@@ -1614,6 +1636,9 @@ _translations["ru"] = {
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
         valueStartsWithKey: "значение тега начинается с его ключа",
         minLevelExceedsLevels: "building:min_level больше building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals противоречит crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled противоречит crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked противоречит указанной разметке crossing:markings",
         emptyPartAfterAt: "пустая часть после @",
         emptyPartBeforeAt: "пустая часть перед @",
         emptyPartBetweenAt: "пустая часть между @",
@@ -1739,6 +1764,7 @@ _translations["de"] = {
         dragAndDropViewers: "Drag&Drop für .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "3D-Gebäude-Viewer immer in einem neuen Tab öffnen",
         betterTaginfo: "Neue Schaltflächen in Taginfo hinzufügen",
+        betterForum: "Verbesserungen für das Forum",
         defaultZoomKeysBehaviour: "Zoomschritt der +/- Schaltflächen nicht verdoppeln",
         addLocationFromNominatim: "Standort aus Nominatim für Changesets und Hinweise hinzufügen",
         overpassInstance:
@@ -1859,6 +1885,16 @@ _translations["de"] = {
         conflict: "Konflikt",
     },
     overpassSearch: {
+        title: "Overpass-Suche",
+        examples: "Beispiele für Selektoren:",
+        selector: "Selektor",
+        help: "Für eine weltweite Suche ! am Ende hinzufügen.",
+        hideObjectsHelp: "Alt drücken, um Objekte auf der Karte auszublenden.",
+        snapshotDate: "Zeitpunkt der Momentaufnahme",
+        preview: "Zu sendende Anfrage",
+        editQuery: "Vollständige Anfrage bearbeiten",
+        cancel: "Abbrechen",
+        search: "Suchen",
         httpError: "Fehler. HTTP-Code: {status}",
         httpErrorWithQuery: "Fehler. HTTP-Code: {status}\nGesendete Anfrage:\n\n{query}",
         invalidQuery: "ungültige Anfrage",
@@ -2084,6 +2120,11 @@ _translations["de"] = {
         gpsTrackerPosition: "Blau — Position vom GPS-Tracker\nOrange — geschätzte tatsächliche Position",
         roofOrientationAcrossAlong: 'roof:orientation muss entweder "across" oder "along" sein',
         conditionalMustContainAt: "Der Wert des Tags :conditional muss @ enthalten",
+        valueStartsWithKey: "Der Tag-Wert beginnt mit seinem Schlüssel",
+        minLevelExceedsLevels: "building:min_level ist größer als building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals widerspricht crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled widerspricht crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked widerspricht crossing:markings",
         emptyPartAfterAt: "leerer Teil nach @",
         emptyPartBeforeAt: "leerer Teil vor @",
         emptyPartBetweenAt: "leerer Teil zwischen @",
@@ -2209,6 +2250,7 @@ _translations["fr"] = {
         dragAndDropViewers: "Glisser-déposer pour .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Toujours ouvrir les visualiseurs 3D de bâtiments dans un nouvel onglet",
         betterTaginfo: "Ajouter de nouveaux boutons dans Taginfo",
+        betterForum: "Améliorations du forum",
         defaultZoomKeysBehaviour: "Ne pas doubler le pas de zoom des boutons +/-",
         addLocationFromNominatim: "Ajouter l'emplacement depuis Nominatim pour les changesets et les notes",
         overpassInstance:
@@ -2330,6 +2372,16 @@ _translations["fr"] = {
         conflict: "Conflit",
     },
     overpassSearch: {
+        title: "Recherche Overpass",
+        examples: "Exemples de sélecteurs :",
+        selector: "Sélecteur",
+        help: "Ajoutez ! à la fin pour rechercher dans le monde entier.",
+        hideObjectsHelp: "Appuyez sur Alt pour masquer les objets sur la carte.",
+        snapshotDate: "Date de l'instantané",
+        preview: "Requête à envoyer",
+        editQuery: "Modifier la requête complète",
+        cancel: "Annuler",
+        search: "Rechercher",
         httpError: "Erreur. Code HTTP : {status}",
         httpErrorWithQuery: "Erreur. Code HTTP : {status}\nRequête envoyée :\n\n{query}",
         invalidQuery: "requête invalide",
@@ -2555,6 +2607,11 @@ _translations["fr"] = {
         gpsTrackerPosition: "Bleu — position du traceur GPS\nOrange — position réelle estimée",
         roofOrientationAcrossAlong: 'roof:orientation doit être "across" ou "along"',
         conditionalMustContainAt: "la valeur du tag :conditional doit contenir @",
+        valueStartsWithKey: "la valeur du tag commence par sa clé",
+        minLevelExceedsLevels: "building:min_level est supérieur à building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals est incompatible avec crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled est incompatible avec crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked est incompatible avec crossing:markings",
         emptyPartAfterAt: "partie vide après @",
         emptyPartBeforeAt: "partie vide avant @",
         emptyPartBetweenAt: "partie vide entre @",
@@ -2678,6 +2735,7 @@ _translations["hr"] = {
         dragAndDropViewers: "Povuci i ispusti za .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Uvijek otvori 3D preglednike zgrada u novoj kartici",
         betterTaginfo: "Dodaj nove gumbe u Taginfo",
+        betterForum: "Poboljšanja foruma",
         defaultZoomKeysBehaviour: "Nemoj udvostručiti korak zumiranja gumba +/-",
         addLocationFromNominatim: "Dodaj lokaciju iz Nominatima za changesete i bilješke",
         overpassInstance:
@@ -2798,6 +2856,16 @@ _translations["hr"] = {
         conflict: "Sukob",
     },
     overpassSearch: {
+        title: "Overpass pretraživanje",
+        examples: "Primjeri selektora:",
+        selector: "Selektor",
+        help: "Dodajte ! na kraj za pretraživanje cijelog svijeta.",
+        hideObjectsHelp: "Pritisnite Alt za skrivanje objekata na karti.",
+        snapshotDate: "Datum snimke",
+        preview: "Upit koji će se poslati",
+        editQuery: "Uredi cijeli upit",
+        cancel: "Odustani",
+        search: "Pretraži",
         httpError: "Greška. HTTP kod: {status}",
         httpErrorWithQuery: "Greška. HTTP kod: {status}\nPoslani upit:\n\n{query}",
         invalidQuery: "neispravan upit",
@@ -3021,6 +3089,11 @@ _translations["hr"] = {
         gpsTrackerPosition: "Plava — položaj s GPS trackera\nNarančasta — procijenjeni stvarni položaj",
         roofOrientationAcrossAlong: 'roof:orientation mora biti "across" ili "along"',
         conditionalMustContainAt: "vrijednost oznake :conditional mora sadržavati @",
+        valueStartsWithKey: "vrijednost oznake počinje njezinim ključem",
+        minLevelExceedsLevels: "building:min_level veći je od building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals proturječi oznaci crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled proturječi oznaci crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked proturječi oznaci crossing:markings",
         emptyPartAfterAt: "prazan dio nakon @",
         emptyPartBeforeAt: "prazan dio prije @",
         emptyPartBetweenAt: "prazan dio između @",
@@ -3145,6 +3218,7 @@ _translations["uk"] = {
         dragAndDropViewers: "Drag&Drop для .geojson, .jpg, .gpx, .osm",
         viewer3DInNewTab: "Завжди відкривати 3D-переглядачі будівель у новій вкладці",
         betterTaginfo: "Додати нові кнопки в Taginfo",
+        betterForum: "Покращення форуму",
         defaultZoomKeysBehaviour: "Не подвоювати крок масштабування для кнопок +/-",
         addLocationFromNominatim: "Додати локацію з Nominatim для наборів змін і нотаток",
         overpassInstance:
@@ -3265,6 +3339,16 @@ _translations["uk"] = {
         conflict: "Конфлікт",
     },
     overpassSearch: {
+        title: "Пошук Overpass",
+        examples: "Приклади селекторів:",
+        selector: "Селектор",
+        help: "Додайте ! наприкінці для пошуку в усьому світі.",
+        hideObjectsHelp: "Натисніть Alt, щоб приховати об'єкти на мапі.",
+        snapshotDate: "Дата знімка",
+        preview: "Запит, який буде надіслано",
+        editQuery: "Редагувати повний запит",
+        cancel: "Скасувати",
+        search: "Знайти",
         httpError: "Помилка. HTTP код: {status}",
         httpErrorWithQuery: "Помилка. HTTP код: {status}\nНадісланий запит:\n\n{query}",
         invalidQuery: "неправильний запит",
@@ -3488,6 +3572,11 @@ _translations["uk"] = {
         gpsTrackerPosition: "Синій — позиція з GPS-трекера\nПомаранчевий — оцінена реальна позиція",
         roofOrientationAcrossAlong: 'roof:orientation має бути або "across", або "along"',
         conditionalMustContainAt: "значення тега :conditional має містити @",
+        valueStartsWithKey: "значення тега починається з його ключа",
+        minLevelExceedsLevels: "building:min_level більше за building:levels",
+        conflictingCrossingSignals: "crossing=traffic_signals суперечить crossing:signals=no",
+        uncontrolledCrossingWithSignals: "crossing=uncontrolled суперечить crossing:signals=yes",
+        unmarkedCrossingWithMarkings: "crossing=unmarked суперечить crossing:markings",
         emptyPartAfterAt: "порожня частина після @",
         emptyPartBeforeAt: "порожня частина перед @",
         emptyPartBetweenAt: "порожня частина між @",
@@ -3794,12 +3883,15 @@ const local_server = {
     origin: "http://localhost:3000",
 }
 
+const osm_forum_origin = "https://community.openstreetmap.org"
+
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
     else if (location.origin === dev_server.origin) return dev_server
     else if (location.origin === ohm_prod_server.origin) return ohm_prod_server
     else if (location.origin === ogf_prod_server.origin) return ogf_prod_server
     else if (location.origin === local_server.origin) return local_server
+    else if (location.origin === osm_forum_origin) return prod_server
     else return null
 })()
 
@@ -3811,8 +3903,10 @@ function isOGFServer() {
     return location.origin === ogf_prod_server.origin
 }
 
+const _isOsmWebsiteInstance = !!osm_server && location.origin !== osm_forum_origin
+
 function isOsmServer() {
-    return !!osm_server
+    return _isOsmWebsiteInstance
 }
 
 function isIdeditorInstance() {
@@ -4876,6 +4970,12 @@ const configOptions = {
         BetterTaginfo: {
             section: [t("config.sectionOther")],
             label: t("config.betterTaginfo"),
+            type: "checkbox",
+            default: "checked",
+            labelPos: "right",
+        },
+        BetterForum: {
+            label: t("config.betterForum"),
             type: "checkbox",
             default: "checked",
             labelPos: "right",
@@ -8468,6 +8568,20 @@ async function tryFindDeletedChangesetAuthorViaDiffs(datetime, targetChangesetID
 }
 
 const userCemeteryPrefix = "https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/uid"
+
+async function findUserIdsByUsername(username) {
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username))
+    const prefix = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 3)
+    const url = `https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/username/${prefix}.csv`
+    const text = await fetchTextWithCache(url)
+    for (const line of text.split("\n")) {
+        const [name, ...ids] = line.split(",")
+        if (name === username) return ids.map(Number)
+    }
+    return []
+}
 
 /**
  * @param {number|string} userId
@@ -16745,6 +16859,41 @@ function makeTypeValue(elem, objType) {
 }
 
 function validateTagCombinations(tags) {
+    validateBuildingLevels(tags)
+    validateCrossingTags(tags)
+}
+
+function validateCrossingTags(tags) {
+    const crossing = tags.get("crossing")
+    const signals = tags.get("crossing:signals")
+    if (crossing?.value === "traffic_signals" && signals?.value === "no") {
+        markConflictingTags([crossing, signals], "objectPage.conflictingCrossingSignals")
+    }
+    if (crossing?.value === "uncontrolled" && signals?.value === "yes") {
+        markConflictingTags([crossing, signals], "objectPage.uncontrolledCrossingWithSignals")
+    }
+    const markings = tags.get("crossing:markings")
+    const markedValues = [
+        "yes",
+        "lines",
+        "lines:paired",
+        "dashes",
+        "dots",
+        "zebra",
+        "zebra:double",
+        "zebra:paired",
+        "zebra:bicolour",
+        "ladder",
+        "ladder:skewed",
+        "ladder:paired",
+        "pictograms",
+    ]
+    if (crossing?.value === "unmarked" && markings?.value.split(";").some(value => markedValues.includes(value.trim()))) {
+        markConflictingTags([crossing, markings], "objectPage.unmarkedCrossingWithMarkings")
+    }
+}
+
+function validateBuildingLevels(tags) {
     const levels = tags.get("building:levels")
     const minLevel = tags.get("building:min_level")
     if (!levels || !minLevel || !levels.value.trim() || !minLevel.value.trim()) {
@@ -16757,11 +16906,16 @@ function validateTagCombinations(tags) {
         return
     }
 
-    for (const tag of [levels, minLevel]) {
+    markConflictingTags([levels, minLevel], "objectPage.minLevelExceedsLevels")
+}
+
+function markConflictingTags(tags, messageKey) {
+    for (const tag of tags) {
         const cell = tag.row.querySelector("td .current-value-span") ?? tag.row.querySelector("td")
         if (!cell) continue
         cell.classList.add("fixme-tag")
-        const message = t("objectPage.minLevelExceedsLevels")
+        cell.querySelectorAll("a").forEach(a => a.classList.add("fixme-tag"))
+        const message = t(messageKey)
         if (!cell.title.split("\n").includes(message)) {
             cell.title = cell.title ? `${cell.title}\n${message}` : message
         }
@@ -19941,11 +20095,11 @@ async function restoreObjectHistory(showUnredactedBtn) {
         ?.textContent?.match(/(^.*#)/gms)
         ?.at(0)
 
-    const redactedVersions = Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]))'))
+    const redactedVersions = Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href^="/redactions/"]:not([rel]))'))
 
     let versions
     for (const elem of redactedVersions) {
-        elem.querySelector(':scope a[href*="/redactions/"]:not([rel])').classList.add("unredacted")
+        elem.querySelector(':scope a[href^="/redactions/"]:not([rel])').classList.add("unredacted")
         const version = elem.textContent.match(/(\d+).*(\d+)/)[1]
         console.log(`Processing v${version}`)
         elem.childNodes[0].textContent = elem.childNodes[0].textContent.match(/(\..*$)/gm)[0].slice(1)
@@ -20659,9 +20813,14 @@ function transformDiffWithColors() {
     ]
     const oldToNewHtmlVersions = Array.from(
         document.querySelectorAll(
-            '#element_versions_list > div:not(.processed):not([way-version="inter"]):not(:has(a[href*="/redactions/"]:not([rel]):not(.unredacted)))',
+            '#element_versions_list > div:not(.processed):not([way-version="inter"]):not(:has(a[href^="/redactions/"]:not([rel]):not(.unredacted)))',
         ),
     ).toReversed()
+
+    const valuesLinks = new Map()
+    document.querySelectorAll("#element_versions_list > div table td a").forEach(a => {
+        valuesLinks.set(a.textContent, a.href)
+    })
 
     for (let verInd = 0; verInd < oldToNewHtmlVersions.length; verInd++) {
         const ver = oldToNewHtmlVersions[verInd]
@@ -20739,10 +20898,6 @@ function transformDiffWithColors() {
             }
         }
 
-        const valuesLinks = new Map()
-        document.querySelectorAll("#element_versions_list > div table td a").forEach(a => {
-            valuesLinks.set(a.textContent, a.href)
-        })
         const showPreviousTagValue = GM_config.get("ShowPreviousTagValue", true)
         const lastTags = versions.at(-1).tags
         // add/modification
@@ -21101,12 +21256,10 @@ function transformDiffWithColors() {
         })
     }
     let hasRedacted = false
-    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]):not(.unredacted))')).forEach(
-        x => {
-            x.classList.add("hidden-version")
-            hasRedacted = true
-        },
-    )
+    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href^="/redactions/"]:not([rel]):not(.unredacted))'), x => {
+        x.classList.add("hidden-version")
+        hasRedacted = true
+    })
     if (hasRedacted) {
         try {
             setupViewRedactions()
@@ -21128,8 +21281,7 @@ function transformDiffWithColors() {
 function addDiffInHistory(reason = "url_change") {
     makeHeaderPartsClickable()
     addHistoryLink()
-    externalizeLinks(document.querySelectorAll("#sidebar_content p a"))
-    externalizeLinks(document.querySelectorAll("#sidebar_content table a"))
+    externalizeLinks(document.querySelectorAll("#sidebar_content :is(p, table) a"))
     if (!location.pathname.match(/\/(node|way|relation)\/[0-9]+\/history\/?$/)) {
         return
     }
@@ -27052,12 +27204,11 @@ function makeVersionPageBetter() {
     if (!match) {
         return
     }
-    externalizeLinks(document.querySelectorAll("#sidebar_content p a"))
-    externalizeLinks(document.querySelectorAll("#sidebar_content table a"))
+    externalizeLinks(document.querySelectorAll("#sidebar_content :is(p, table) a"))
     const browseSectionSelector = document.querySelector("#sidebar_content_frame")
         ? "#sidebar_content > turbo-frame > div:first-of-type"
         : document.querySelector("#element_versions_list")
-          ? '#element_versions_list > div:not(:has(a[href*="/redactions/"]:not([rel]):not(.unredacted)))'
+          ? '#element_versions_list > div:not(:has(a[href^="/redactions/"]:not([rel]):not(.unredacted)))'
           : "#sidebar_content > div:first-of-type"
     if (!document.querySelector(".find-user-btn")) {
         try {
@@ -29445,6 +29596,24 @@ out meta;
 }
 
 async function makeDeletedProfileByUsername(user, webArchiveLink, div, processIDs) {
+    if (osm_server === prod_server) {
+        try {
+            const ids = await findUserIdsByUsername(decodeURI(user))
+            if (ids.length) {
+                webArchiveLink.after(makeOSMChaLinkInUserProfile(decodeURI(user)))
+                const result = document.createElement("p")
+                div.appendChild(result)
+                result.title = "users-attic"
+                await processIDs(
+                    ids.map(id => ({ id })),
+                    result,
+                )
+                return
+            }
+        } catch (error) {
+            console.warn("User lookup in users-attic failed", error)
+        }
+    }
     const data = await whosthatInfoRequest(user)
     if (data.length) {
         webArchiveLink.after(makeOSMChaLinkInUserProfile(decodeURI(user)))
@@ -37421,6 +37590,111 @@ function setupOSMWebsite() {
 
 //</editor-fold>
 
+//<editor-fold desc="forum" defaultstate="collapsed">
+
+async function setupUsercard(elem) {
+    const forumUsernameWrapper = elem.querySelector(".name-username-wrapper:not(.better)")
+    if (!forumUsernameWrapper) {
+        return
+    }
+    forumUsernameWrapper.classList.add("better")
+
+    function extractUsername() {
+        return forumUsernameWrapper.textContent.trim()
+    }
+    async function findForumUsersByName(username) {
+        try {
+            const user = await getCachedUserInfo(username)
+            if (user && !user.infoFromApiNotFound) return [user]
+        } catch (error) {
+            console.warn("User lookup by username failed", error)
+        }
+        try {
+            const ids = await findUserIdsByUsername(username)
+            if (ids.length) {
+                const results = await Promise.allSettled(ids.map(id => fetchJSONWithCache(prod_server.apiBase + "user/" + id + ".json")))
+                const users = results.flatMap(result => (result.status === "fulfilled" && result.value?.user ? [result.value.user] : []))
+                if (users.length) return users
+            }
+        } catch (error) {
+            console.warn("User lookup in users-attic failed", error)
+        }
+        return []
+    }
+    async function findForumUsers(username) {
+        const users = await findForumUsersByName(username)
+        if (users.length || !username.includes("_")) return users
+        return await findForumUsersByName(username.replaceAll("_", " "))
+    }
+    let forumUsername = extractUsername()
+    let users = await findForumUsers(forumUsername)
+    if (forumUsername !== extractUsername()) {
+        forumUsername = extractUsername()
+        users = await findForumUsers(forumUsername)
+    }
+    if (!users.length || forumUsername !== extractUsername()) return
+    const names = elem.querySelector(".names")
+
+    for (const userInfo of users) {
+        const username = userInfo.display_name ?? forumUsername
+        const wrapper = document.createElement("div")
+        names.appendChild(wrapper)
+
+        const link = document.createElement("a")
+        link.textContent = users.length > 1 ? `OSM: ${username} ` : "OSM: "
+        link.setAttribute("href", prod_server.origin + "/user/" + encodeURIComponent(username))
+        link.setAttribute("target", "_blank")
+
+        wrapper.appendChild(link)
+
+        const account_created = document.createElement("time")
+        account_created.setAttribute("datetime", userInfo.account_created)
+        account_created.textContent = new Date(userInfo.account_created).toISOString().slice(0, 10)
+        wrapper.appendChild(account_created)
+
+        wrapper.appendChild(document.createTextNode("\xA0"))
+
+        const historyLink = document.createElement("a")
+        historyLink.textContent = "🖌: " + userInfo.changesets?.count
+        historyLink.setAttribute("href", prod_server.origin + "/user/" + encodeURIComponent(username) + "/history")
+        historyLink.setAttribute("target", "_blank")
+        wrapper.appendChild(historyLink)
+    }
+}
+
+let usercardObserver = null
+let forumUserClickListenerAdded = false
+
+function setupForum() {
+    if (!GM_config.get("BetterForum")) return
+
+    if (!forumUserClickListenerAdded) {
+        forumUserClickListenerAdded = true
+        document.addEventListener("click", event => {
+            const link = event.target.closest('a[href^="/u/"]')
+            if (!link || !/^\/u\/[^/?#]+\/?$/.test(link.getAttribute("href"))) return
+            const username = link.textContent.trim()
+            if (username) {
+                void findUserIdsByUsername(username).catch(error => console.warn("User prefetch failed", error))
+            }
+        })
+    }
+
+    const user_card = document.querySelector("#user-card")
+    if (user_card && !usercardObserver) {
+        void setupUsercard(user_card)
+        usercardObserver = new MutationObserver(function (_, observer) {
+            observer.disconnect()
+            setupUsercard(user_card).then(() => {
+                observer.observe(user_card, { subtree: true, childList: true })
+            })
+        })
+        usercardObserver.observe(user_card, { subtree: true, childList: true })
+    }
+}
+
+//</editor-fold>
+
 //<editor-fold desc="taginfo" defaultstate="collapsed">
 
 async function saveCurrentRegionalInstance(value, name) {
@@ -38115,6 +38389,15 @@ function _main() {
         new MutationObserver(
             (function fn() {
                 queueMicrotask(setupTaginfo)
+                return fn
+            })(),
+        ).observe(document, { subtree: true, childList: true })
+        return
+    }
+    if (location.origin === osm_forum_origin && GM_config.get("BetterForum")) {
+        new MutationObserver(
+            (function fn() {
+                queueMicrotask(setupForum)
                 return fn
             })(),
         ).observe(document, { subtree: true, childList: true })

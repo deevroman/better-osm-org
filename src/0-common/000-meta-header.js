@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Better osm.org
 // @name:ru         Better osm.org
-// @version         1.8.4
+// @version         1.8.5
 // @changelog       v1.8.3: support fotoshi=* tags, add lat/lon into opening_hours link,
 // @changelog       v1.8.0: use red color for Overpass search results, fix sidebar jumps
 // @changelog       v1.7.7: indoor viewers link for object with indoor=*, shop=mall, comment button in Edit Tags
@@ -63,6 +63,7 @@
 // @match        https://wiki.openstreetmap.org/wiki/Proposal:*
 // @match        https://wiki.openstreetmap.org/wiki/Proposal%3A*
 // @exclude      https://taginfo.openstreetmap.org/embed/*
+// @match        https://community.openstreetmap.org/*
 // @match        https://github.com/openstreetmap/openstreetmap-website/issues/new*
 // @match        https://github.com/openstreetmap/id/issues/new*
 // @match        https://github.com/Zverik/osmtags-editor/issues/new*
