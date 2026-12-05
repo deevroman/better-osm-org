@@ -212,6 +212,21 @@ async function tryFindDeletedChangesetAuthorViaDiffs(datetime, targetChangesetID
 
 const userCemeteryPrefix = "https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/uid"
 
+async function findUserIdsByUsername(username) {
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username))
+    const prefix = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 3)
+    const url = `https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/username/${prefix}.csv`
+    const res = await externalFetchRetry({ url })
+    if (res.status !== 200) return []
+    for (const line of res.responseText.split("\n")) {
+        const [name, ...ids] = line.split(",")
+        if (name === username) return ids.map(Number)
+    }
+    return []
+}
+
 /**
  * @param {number|string} userId
  * @return {Promise<[{names: []}]|{error: string}>}
