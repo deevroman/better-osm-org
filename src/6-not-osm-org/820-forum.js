@@ -71,9 +71,22 @@ async function setupUsercard(elem) {
 }
 
 let usercardObserver = null
+let forumUserClickListenerAdded = false
 
 function setupForum() {
     if (!GM_config.get("BetterForum")) return
+
+    if (!forumUserClickListenerAdded) {
+        forumUserClickListenerAdded = true
+        document.addEventListener("click", event => {
+            const link = event.target.closest('a[href^="/u/"]')
+            if (!link || !/^\/u\/[^/?#]+\/?$/.test(link.getAttribute("href"))) return
+            const username = link.textContent.trim()
+            if (username) {
+                void findUserIdsByUsername(username).catch(error => console.warn("User prefetch failed", error))
+            }
+        })
+    }
 
     const user_card = document.querySelector("#user-card")
     if (user_card && !usercardObserver) {

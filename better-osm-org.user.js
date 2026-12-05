@@ -8575,9 +8575,8 @@ async function findUserIdsByUsername(username) {
         .join("")
         .slice(0, 3)
     const url = `https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/username/${prefix}.csv`
-    const res = await externalFetchRetry({ url })
-    if (res.status !== 200) return []
-    for (const line of res.responseText.split("\n")) {
+    const text = await fetchTextWithCache(url)
+    for (const line of text.split("\n")) {
         const [name, ...ids] = line.split(",")
         if (name === username) return ids.map(Number)
     }
@@ -37664,9 +37663,22 @@ async function setupUsercard(elem) {
 }
 
 let usercardObserver = null
+let forumUserClickListenerAdded = false
 
 function setupForum() {
     if (!GM_config.get("BetterForum")) return
+
+    if (!forumUserClickListenerAdded) {
+        forumUserClickListenerAdded = true
+        document.addEventListener("click", event => {
+            const link = event.target.closest('a[href^="/u/"]')
+            if (!link || !/^\/u\/[^/?#]+\/?$/.test(link.getAttribute("href"))) return
+            const username = link.textContent.trim()
+            if (username) {
+                void findUserIdsByUsername(username).catch(error => console.warn("User prefetch failed", error))
+            }
+        })
+    }
 
     const user_card = document.querySelector("#user-card")
     if (user_card && !usercardObserver) {

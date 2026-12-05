@@ -218,9 +218,8 @@ async function findUserIdsByUsername(username) {
         .join("")
         .slice(0, 3)
     const url = `https://raw.githubusercontent.com/osm-attic/users-attic/refs/heads/master/username/${prefix}.csv`
-    const res = await externalFetchRetry({ url })
-    if (res.status !== 200) return []
-    for (const line of res.responseText.split("\n")) {
+    const text = await fetchTextWithCache(url)
+    for (const line of text.split("\n")) {
         const [name, ...ids] = line.split(",")
         if (name === username) return ids.map(Number)
     }
