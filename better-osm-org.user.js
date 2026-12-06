@@ -10525,7 +10525,8 @@ ${copyAnimationStyles}
     }
     
     .old-tags-key, .old-tags-value  {
-        background: aqua !important;
+        /*background: aqua !important;*/
+        background: #00ffff80 !important;
     }
 
     @media ${mediaQueryForWebsiteTheme} {
