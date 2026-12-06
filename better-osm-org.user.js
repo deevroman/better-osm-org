@@ -33227,7 +33227,7 @@ function yetAnotherWizard(s) {
                             .split("|")
                             .map(k => `nwr["${k}"];`)
                             .join("\n") +
-                        ");"
+                        "\n);"
                     )
                 }
                 return `nwr[${s}];`
