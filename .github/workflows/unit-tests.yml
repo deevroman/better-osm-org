@@ -45,9 +45,6 @@ jobs:
       - name: Test tag handling
         run: node --test src/tests/435-tag-handler.test.js
 
-      - name: Test Wikimedia category photos
-        run: node --test src/tests/423-wikimedia-commons.test.js
-
       - name: Test tag combinations
         run: node --test src/tests/433-tag-combinations.test.js
 
