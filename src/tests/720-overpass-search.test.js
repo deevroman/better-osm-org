@@ -12,6 +12,14 @@ const bounds = {
     getNorthEast: () => ({ wrap: () => ({ lat: 3, lng: 4 }) }),
 }
 
+test("keeps exact tag values with spaces, quotes and equals signs in a nearby selector", () => {
+    const key = "name:en"
+    const value = 'A "quoted" = name'
+    const selector = `[${JSON.stringify(key)}=${JSON.stringify(value)}]`
+    assert.match(buildQuery(selector, bounds), /\[bbox:1\.2345679,-2\.5000000,3\.0000000,4\.0000000\]/)
+    assert.ok(buildQuery(selector, bounds).includes(`nwr${selector};`))
+})
+
 test("builds a selector with the current map bounds", () => {
     assert.equal(
         buildQuery(" amenity=cafe ", bounds),
