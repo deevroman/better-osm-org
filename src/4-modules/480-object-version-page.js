@@ -678,6 +678,8 @@ async function addHoverForRelationMembers() {
         const childRelations = topRelationFullData.elements.filter(i => i.type === "relation")
         /*** @type {Map<number, RelationVersion>}*/
         const relationsMap = new Map(Object.entries(Object.groupBy(childRelations, i => i.id)).map(([k, v]) => [parseInt(k), v[0]]))
+        const relationSummary = document.querySelector("#sidebar_content > :is(div, turbo-frame):first-of-type details:last-of-type summary")
+        if (relationSummary) showValidationStatus(validateBuildingRelation(relationsMap.get(relation_id)), relationSummary)
         const downloadedRelations = new Set([relation_id])
 
         for (const elem of document.querySelectorAll(`details:last-of-type [href^="/relation/"]:not(.hover-added)`)) {
@@ -1214,12 +1216,11 @@ function makeVersionPageBetter() {
     if (!match) {
         return
     }
-    externalizeLinks(document.querySelectorAll("#sidebar_content p a"))
-    externalizeLinks(document.querySelectorAll("#sidebar_content table a"))
+    externalizeLinks(document.querySelectorAll("#sidebar_content :is(p, table) a"))
     const browseSectionSelector = document.querySelector("#sidebar_content_frame")
         ? "#sidebar_content > turbo-frame > div:first-of-type"
         : document.querySelector("#element_versions_list")
-          ? '#element_versions_list > div:not(:has(a[href*="/redactions/"]:not([rel]):not(.unredacted)))'
+          ? '#element_versions_list > div:not(:has(a[href^="/redactions/"]:not([rel]):not(.unredacted)))'
           : "#sidebar_content > div:first-of-type"
     if (!document.querySelector(".find-user-btn")) {
         try {

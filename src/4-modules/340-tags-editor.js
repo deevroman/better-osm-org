@@ -225,6 +225,11 @@ function getFetchObjectPromise(type, id) {
 
 let changesUploadingLock = false
 
+function isOldTagKey(key) {
+    key = key.toLowerCase()
+    return key.startsWith("was:") || key.startsWith("disused:") || key.startsWith("old_")
+}
+
 async function editTagsHandler(e) {
     e.preventDefault()
     if (document.querySelector(".better-osm-org-tags-editor-wrapper")) {
@@ -239,7 +244,11 @@ async function editTagsHandler(e) {
     const version = parseInt(objectInfo.querySelector(":is(node,way,relation)[version]").getAttribute("version"))
 
     let taValue = ""
-    objectInfo.querySelectorAll("tag").forEach(i => {
+    const tagElements = Array.from(objectInfo.querySelectorAll("tag"))
+    if (GM_config.get("ReorderOldTags")) {
+        tagElements.sort((a, b) => Number(isOldTagKey(a.getAttribute("k"))) - Number(isOldTagKey(b.getAttribute("k"))))
+    }
+    tagElements.forEach(i => {
         taValue += i.getAttribute("k") + " = " + i.getAttribute("v").replaceAll("\\\\", "\n") + "\n"
     })
 
@@ -257,7 +266,12 @@ async function editTagsHandler(e) {
     ta.classList.add("form-control")
     ta.style.fontFamily = "monospace"
     ta.cols = 40
-    ta.rows = 10
+    const longRows = taValue
+        .split("\n")
+        .filter(i => i.length > 40)
+        .map(i => i.length / 40)
+        .reduce((acc, i) => acc + i, 0)
+    ta.rows = min(max(10, tagElements.length + longRows + 1), 20)
     ta.value = taValue.trimEnd()
 
     wrapper.appendChild(ta)

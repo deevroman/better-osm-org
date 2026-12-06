@@ -67,7 +67,7 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         if (!valueCell.querySelector("a")) {
             makeRefBelpostValue(valueCell)
         }
-    } else if (isVersionPage && (key.startsWith("was:") || key.startsWith("disused:") || key.startsWith("old_"))) {
+    } else if (isVersionPage && isOldTagKey(key)) {
         if (GM_config.get("ReorderOldTags") && !location.pathname.endsWith("/history")) {
             keyCell.classList.add("old-tags-key")
             valueCell.classList.add("old-tags-value")

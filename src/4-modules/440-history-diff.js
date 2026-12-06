@@ -1500,6 +1500,7 @@ const overpassCache = {}
  *   bbox: BBOX,
  *   isRestriction: boolean,
  *   restrictionRelationErrors: string[]
+ *   buildingRelationErrors: string[]
  * }} CachedRelation
  */
 
@@ -1649,6 +1650,7 @@ out geom;
             nodesBbox: nodesBbox,
             isRestriction: isRestriction,
             restrictionRelationErrors: isRestriction ? validateRestriction(overpassGeom.elements[0]) : [],
+            buildingRelationErrors: validateBuildingRelation(overpassGeom.elements[0]),
         }
         console.log(`${cache.geom.length}/${wayCounts} for render`)
     } else {
@@ -2322,6 +2324,11 @@ function setupRelationVersionView() {
                     // TODO highlight in member list
                 }
             })
+            const buildingErrors = validateBuildingRelation(targetVersion)
+            if (buildingErrors.length) {
+                const summary = htmlElem.closest("#element_versions_list > div")?.querySelector("details:last-of-type summary")
+                if (summary) showValidationStatus(buildingErrors, summary)
+            }
             if (isRestrictionObj(targetVersion.tags ?? {})) {
                 /** @type {Object<number, NodeVersion>}}*/
                 const nodeIndex = nodes.reduce((acc, n) => {
@@ -2552,11 +2559,11 @@ async function restoreObjectHistory(showUnredactedBtn) {
         ?.textContent?.match(/(^.*#)/gms)
         ?.at(0)
 
-    const redactedVersions = Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]))'))
+    const redactedVersions = Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href^="/redactions/"]:not([rel]))'))
 
     let versions
     for (const elem of redactedVersions) {
-        elem.querySelector(':scope a[href*="/redactions/"]:not([rel])').classList.add("unredacted")
+        elem.querySelector(':scope a[href^="/redactions/"]:not([rel])').classList.add("unredacted")
         const version = elem.textContent.match(/(\d+).*(\d+)/)[1]
         console.log(`Processing v${version}`)
         elem.childNodes[0].textContent = elem.childNodes[0].textContent.match(/(\..*$)/gm)[0].slice(1)
@@ -3270,9 +3277,14 @@ function transformDiffWithColors() {
     ]
     const oldToNewHtmlVersions = Array.from(
         document.querySelectorAll(
-            '#element_versions_list > div:not(.processed):not([way-version="inter"]):not(:has(a[href*="/redactions/"]:not([rel]):not(.unredacted)))',
+            '#element_versions_list > div:not(.processed):not([way-version="inter"]):not(:has(a[href^="/redactions/"]:not([rel]):not(.unredacted)))',
         ),
     ).toReversed()
+
+    const valuesLinks = new Map()
+    document.querySelectorAll("#element_versions_list > div table td a").forEach(a => {
+        valuesLinks.set(a.textContent, a.href)
+    })
 
     for (let verInd = 0; verInd < oldToNewHtmlVersions.length; verInd++) {
         const ver = oldToNewHtmlVersions[verInd]
@@ -3350,10 +3362,6 @@ function transformDiffWithColors() {
             }
         }
 
-        const valuesLinks = new Map()
-        document.querySelectorAll("#element_versions_list > div table td a").forEach(a => {
-            valuesLinks.set(a.textContent, a.href)
-        })
         const showPreviousTagValue = GM_config.get("ShowPreviousTagValue", true)
         const lastTags = versions.at(-1).tags
         // add/modification
@@ -3712,12 +3720,10 @@ function transformDiffWithColors() {
         })
     }
     let hasRedacted = false
-    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href*="/redactions/"]:not([rel]):not(.unredacted))')).forEach(
-        x => {
-            x.classList.add("hidden-version")
-            hasRedacted = true
-        },
-    )
+    Array.from(document.querySelectorAll('#element_versions_list > div:has(a[href^="/redactions/"]:not([rel]):not(.unredacted))'), x => {
+        x.classList.add("hidden-version")
+        hasRedacted = true
+    })
     if (hasRedacted) {
         try {
             setupViewRedactions()
@@ -3739,8 +3745,7 @@ function transformDiffWithColors() {
 function addDiffInHistory(reason = "url_change") {
     makeHeaderPartsClickable()
     addHistoryLink()
-    externalizeLinks(document.querySelectorAll("#sidebar_content p a"))
-    externalizeLinks(document.querySelectorAll("#sidebar_content table a"))
+    externalizeLinks(document.querySelectorAll("#sidebar_content :is(p, table) a"))
     if (!location.pathname.match(/\/(node|way|relation)\/[0-9]+\/history\/?$/)) {
         return
     }

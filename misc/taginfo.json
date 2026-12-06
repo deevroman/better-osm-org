@@ -76,7 +76,34 @@
     },
     {
       "key": "building:min_level",
-      "description": "tag validation"
+      "description": "tag validation, including comparison with building:levels"
+    },
+    {
+      "key": "building:levels",
+      "description": "validation against building:min_level"
+    },
+    {
+      "key": "crossing",
+      "value": "traffic_signals",
+      "description": "validation against crossing:signals"
+    },
+    {
+      "key": "crossing",
+      "value": "uncontrolled",
+      "description": "validation against crossing:signals"
+    },
+    {
+      "key": "crossing",
+      "value": "unmarked",
+      "description": "validation against crossing:markings"
+    },
+    {
+      "key": "crossing:signals",
+      "description": "validation against crossing"
+    },
+    {
+      "key": "crossing:markings",
+      "description": "validation against crossing"
     },
     {
       "key": "indoor",
