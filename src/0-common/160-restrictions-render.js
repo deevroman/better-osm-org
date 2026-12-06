@@ -9,6 +9,13 @@ function isEqualCoordinates(latLon1, latLon2) {
     return latLon1.lat === latLon2.lat && latLon1.lon === latLon2.lon
 }
 
+function validateBuildingRelation(rel) {
+    if (rel?.tags?.type !== "building") return []
+    return (rel.members ?? [])
+        .filter(member => member.role === "outer")
+        .map(member => `Incorrect member: ${member.type}/${member.ref} with "outer" role`)
+}
+
 /**
  * @param {ExtendedRelationVersion} rel
  * @return {string[]}

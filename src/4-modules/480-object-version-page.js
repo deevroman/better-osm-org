@@ -678,6 +678,8 @@ async function addHoverForRelationMembers() {
         const childRelations = topRelationFullData.elements.filter(i => i.type === "relation")
         /*** @type {Map<number, RelationVersion>}*/
         const relationsMap = new Map(Object.entries(Object.groupBy(childRelations, i => i.id)).map(([k, v]) => [parseInt(k), v[0]]))
+        const relationSummary = document.querySelector("#sidebar_content > :is(div, turbo-frame):first-of-type details:last-of-type summary")
+        if (relationSummary) showValidationStatus(validateBuildingRelation(relationsMap.get(relation_id)), relationSummary)
         const downloadedRelations = new Set([relation_id])
 
         for (const elem of document.querySelectorAll(`details:last-of-type [href^="/relation/"]:not(.hover-added)`)) {

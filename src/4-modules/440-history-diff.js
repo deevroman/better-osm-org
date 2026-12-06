@@ -1500,6 +1500,7 @@ const overpassCache = {}
  *   bbox: BBOX,
  *   isRestriction: boolean,
  *   restrictionRelationErrors: string[]
+ *   buildingRelationErrors: string[]
  * }} CachedRelation
  */
 
@@ -1649,6 +1650,7 @@ out geom;
             nodesBbox: nodesBbox,
             isRestriction: isRestriction,
             restrictionRelationErrors: isRestriction ? validateRestriction(overpassGeom.elements[0]) : [],
+            buildingRelationErrors: validateBuildingRelation(overpassGeom.elements[0]),
         }
         console.log(`${cache.geom.length}/${wayCounts} for render`)
     } else {
@@ -2322,6 +2324,11 @@ function setupRelationVersionView() {
                     // TODO highlight in member list
                 }
             })
+            const buildingErrors = validateBuildingRelation(targetVersion)
+            if (buildingErrors.length) {
+                const summary = htmlElem.closest("#element_versions_list > div")?.querySelector("details:last-of-type summary")
+                if (summary) showValidationStatus(buildingErrors, summary)
+            }
             if (isRestrictionObj(targetVersion.tags ?? {})) {
                 /** @type {Object<number, NodeVersion>}}*/
                 const nodeIndex = nodes.reduce((acc, n) => {
