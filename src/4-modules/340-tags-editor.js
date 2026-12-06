@@ -266,7 +266,12 @@ async function editTagsHandler(e) {
     ta.classList.add("form-control")
     ta.style.fontFamily = "monospace"
     ta.cols = 40
-    ta.rows = 10
+    const longRows = taValue
+        .split("\n")
+        .filter(i => i.length > 40)
+        .map(i => i.length / 40)
+        .reduce((acc, i) => acc + i, 0)
+    ta.rows = min(max(10, tagElements.length + longRows + 1), 20)
     ta.value = taValue.trimEnd()
 
     wrapper.appendChild(ta)
