@@ -1,8 +1,9 @@
 function suppressOverpassOpeningKeyRepeats(openingEvent) {
     if (openingEvent?.type !== "keydown" || !openingEvent.code) return
+    openingEvent.preventDefault()
 
     function stopRepeat(event) {
-        if (event.code === openingEvent.code && event.repeat) event.preventDefault()
+        if (event.code === openingEvent.code) event.preventDefault()
     }
     function cleanup() {
         window.removeEventListener("keydown", stopRepeat, true)

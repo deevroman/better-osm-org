@@ -1142,6 +1142,11 @@ _translations["tr"] = {
         roofOrientationAcrossAlong: 'roof:orientation değeri "across" veya "along" olmalıdır',
         conditionalMustContainAt: ":conditional etiket değeri @ içermelidir",
         valueStartsWithKey: "etiket değeri kendi anahtarıyla başlıyor",
+        firstTagVersion: "Geçmişte ilk görünüm",
+        findNearby: "Yakında bul",
+        taginfoKey: "Taginfo: anahtar",
+        taginfoTag: "Taginfo: etiket",
+        tagHistoryNotFound: "Etiket mevcut geçmişte bulunamadı",
         minLevelExceedsLevels: "building:min_level, building:levels değerinden büyük",
         conflictingCrossingSignals: "crossing=traffic_signals, crossing:signals=no ile çelişiyor",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled, crossing:signals=yes ile çelişiyor",
@@ -2131,6 +2136,11 @@ _translations["de"] = {
         roofOrientationAcrossAlong: 'roof:orientation muss entweder "across" oder "along" sein',
         conditionalMustContainAt: "Der Wert des Tags :conditional muss @ enthalten",
         valueStartsWithKey: "Der Tag-Wert beginnt mit seinem Schlüssel",
+        firstTagVersion: "Erstes Auftreten im Verlauf",
+        findNearby: "In der Nähe suchen",
+        taginfoKey: "Taginfo: Schlüssel",
+        taginfoTag: "Taginfo: Tag",
+        tagHistoryNotFound: "Tag im verfügbaren Verlauf nicht gefunden",
         minLevelExceedsLevels: "building:min_level ist größer als building:levels",
         conflictingCrossingSignals: "crossing=traffic_signals widerspricht crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled widerspricht crossing:signals=yes",
@@ -2618,6 +2628,11 @@ _translations["fr"] = {
         roofOrientationAcrossAlong: 'roof:orientation doit être "across" ou "along"',
         conditionalMustContainAt: "la valeur du tag :conditional doit contenir @",
         valueStartsWithKey: "la valeur du tag commence par sa clé",
+        firstTagVersion: "Première apparition dans l'historique",
+        findNearby: "Rechercher à proximité",
+        taginfoKey: "Taginfo : clé",
+        taginfoTag: "Taginfo : tag",
+        tagHistoryNotFound: "Tag introuvable dans l'historique disponible",
         minLevelExceedsLevels: "building:min_level est supérieur à building:levels",
         conflictingCrossingSignals: "crossing=traffic_signals est incompatible avec crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled est incompatible avec crossing:signals=yes",
@@ -3100,6 +3115,11 @@ _translations["hr"] = {
         roofOrientationAcrossAlong: 'roof:orientation mora biti "across" ili "along"',
         conditionalMustContainAt: "vrijednost oznake :conditional mora sadržavati @",
         valueStartsWithKey: "vrijednost oznake počinje njezinim ključem",
+        firstTagVersion: "Prvo pojavljivanje u povijesti",
+        findNearby: "Pronađi u blizini",
+        taginfoKey: "Taginfo: ključ",
+        taginfoTag: "Taginfo: oznaka",
+        tagHistoryNotFound: "Oznaka nije pronađena u dostupnoj povijesti",
         minLevelExceedsLevels: "building:min_level veći je od building:levels",
         conflictingCrossingSignals: "crossing=traffic_signals proturječi oznaci crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled proturječi oznaci crossing:signals=yes",
@@ -3583,6 +3603,11 @@ _translations["uk"] = {
         roofOrientationAcrossAlong: 'roof:orientation має бути або "across", або "along"',
         conditionalMustContainAt: "значення тега :conditional має містити @",
         valueStartsWithKey: "значення тега починається з його ключа",
+        firstTagVersion: "Перша поява в історії",
+        findNearby: "Знайти поруч",
+        taginfoKey: "Taginfo: ключ",
+        taginfoTag: "Taginfo: тег",
+        tagHistoryNotFound: "Тег не знайдено в доступній історії",
         minLevelExceedsLevels: "building:min_level більше за building:levels",
         conflictingCrossingSignals: "crossing=traffic_signals суперечить crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled суперечить crossing:signals=yes",
@@ -33614,9 +33639,10 @@ async function processOverpassQuery(query, date = "", raw = false) {
 
 function suppressOverpassOpeningKeyRepeats(openingEvent) {
     if (openingEvent?.type !== "keydown" || !openingEvent.code) return
+    openingEvent.preventDefault()
 
     function stopRepeat(event) {
-        if (event.code === openingEvent.code && event.repeat) event.preventDefault()
+        if (event.code === openingEvent.code) event.preventDefault()
     }
     function cleanup() {
         window.removeEventListener("keydown", stopRepeat, true)
