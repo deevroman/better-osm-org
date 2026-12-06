@@ -60,22 +60,40 @@ async function downloadWikimediaInfo(filename) {
     return { query: { pages: { "-1": firstPage } } }
 }
 
-async function downloadWikimediaCategoryInfo(categoryName, limit = 8) {
-    return (
+async function downloadWikimediaCategoryPhotos(categoryName, limit = 8) {
+    const response = (
         await externalFetchRetry({
             url:
                 `https://commons.wikimedia.org/w/api.php?` +
                 new URLSearchParams({
                     action: "query",
-                    list: "categorymembers",
-                    cmtitle: categoryName,
-                    cmtype: "file",
-                    cmlimit: limit,
+                    generator: "categorymembers",
+                    gcmtitle: categoryName,
+                    gcmtype: "file",
+                    gcmlimit: "30",
+                    prop: "imageinfo",
+                    iiprop: "url|size|mime|extmetadata",
+                    iiurlwidth: "300",
                     format: "json",
                 }).toString(),
             responseType: "json",
         })
     ).response
+    return Object.values(response?.query?.pages ?? {})
+        .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+        .filter(page => {
+            const info = page.imageinfo?.[0]
+            return (
+                info?.thumburl &&
+                info.mime?.startsWith("image/") &&
+                info.mime !== "image/svg+xml" &&
+                info.width >= 300 &&
+                info.height >= 300 &&
+                Math.max(info.width, info.height) / Math.min(info.width, info.height) <= 5
+            )
+        })
+        .slice(0, limit)
+        .map(page => ({ title: page.title, response: { query: { pages: { "-1": page } } } }))
 }
 
 function makeWikimediaCommonsValue(elem, isVersionPage) {
@@ -89,9 +107,8 @@ function makeWikimediaCommonsValue(elem, isVersionPage) {
         setTimeout(async () => {
             for (let item of a.textContent.split(";")) {
                 if (item.startsWith("Category:")) {
-                    const categoryResponse = await downloadWikimediaCategoryInfo(item)
-                    const fileTitles = categoryResponse?.query?.categorymembers?.map(file => file.title) ?? []
-                    if (fileTitles.length === 0) {
+                    const photos = await downloadWikimediaCategoryPhotos(item)
+                    if (photos.length === 0) {
                         return
                     }
                     const previewsWrap = document.createElement("div")
@@ -101,12 +118,8 @@ function makeWikimediaCommonsValue(elem, isVersionPage) {
                         gap: "2px",
                     })
                     a.after(previewsWrap)
-                    for (const fileTitle of fileTitles) {
-                        const wikimediaResponse = await downloadWikimediaInfo(fileTitle)
-                        const imageInfo = wikimediaResponse?.query?.pages?.["-1"]?.imageinfo?.[0]
-                        if (!imageInfo?.thumburl) {
-                            continue
-                        }
+                    for (const { title: fileTitle, response: wikimediaResponse } of photos) {
+                        const imageInfo = wikimediaResponse.query.pages["-1"].imageinfo[0]
                         const previewLink = document.createElement("a")
                         previewLink.href = `https://commons.wikimedia.org/wiki/${fileTitle.replaceAll(" ", "_")}`
                         previewLink.target = "_blank"
