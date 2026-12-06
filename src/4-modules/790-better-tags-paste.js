@@ -86,7 +86,7 @@ function fixTagsPaste() {
             if (!location.pathname.includes("node") && !location.pathname.includes("way") && !location.pathname.includes("relation")) {
                 return
             }
-            if (t.getAttribute("rows") !== "10" || t.getAttribute("cols") !== "40") {
+            if (/*t.getAttribute("rows") !== "10" ||*/ t.getAttribute("cols") !== "40") {
                 return
             }
             context = "osm.org tags editor"
