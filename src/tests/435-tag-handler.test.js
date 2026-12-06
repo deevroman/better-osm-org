@@ -9,6 +9,7 @@ const common = fs.readFileSync(
 )
 const objectPage = fs.readFileSync(new URL("../4-modules/430-object-page.js", import.meta.url), "utf8")
 const quicklook = fs.readFileSync(new URL("../4-modules/450-changeset-quicklook.js", import.meta.url), "utf8")
+const tagsEditor = fs.readFileSync(new URL("../4-modules/340-tags-editor.js", import.meta.url), "utf8")
 const extract = (source, name) => source.match(new RegExp(`function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n\\}`))[0]
 
 function setup(key, value) {
@@ -45,7 +46,9 @@ function setup(key, value) {
         t: key => key,
     })
     vm.runInContext(
-        common +
+        extract(tagsEditor, "isOldTagKey") +
+            "\n" +
+            common +
             "\n" +
             extract(objectPage, "makeLinksInVersionTagClickable") +
             "\n" +

@@ -53,9 +53,7 @@ function makeLinksInVersionTagsClickable() {
         Array.from(document.querySelectorAll(".browse-tag-list tr")).forEach(row => {
             const keyCell = row.querySelector("th")
             if (!keyCell) return
-            const rawKey = keyCell.textContent
-            const key = rawKey.toLowerCase()
-            if (key.startsWith("was:") || key.startsWith("disused:") || key.startsWith("old_")) {
+            if (isOldTagKey(keyCell.textContent)) {
                 row.parentElement.appendChild(row)
             }
         })
