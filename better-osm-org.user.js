@@ -33482,6 +33482,25 @@ async function processOverpassQuery(query, date = "", raw = false) {
     }
 }
 
+function suppressOverpassOpeningKeyRepeats(openingEvent) {
+    if (openingEvent?.type !== "keydown" || !openingEvent.code) return
+
+    function stopRepeat(event) {
+        if (event.code === openingEvent.code && event.repeat) event.preventDefault()
+    }
+    function cleanup() {
+        window.removeEventListener("keydown", stopRepeat, true)
+        window.removeEventListener("keyup", releaseKey, true)
+        window.removeEventListener("blur", cleanup)
+    }
+    function releaseKey(event) {
+        if (event.code === openingEvent.code) cleanup()
+    }
+    window.addEventListener("keydown", stopRepeat, true)
+    window.addEventListener("keyup", releaseKey, true)
+    window.addEventListener("blur", cleanup)
+}
+
 function registerOverpassSearchStyles() {
     registerOSMStyle(
         "overpass-search-dialog",
@@ -34932,7 +34951,8 @@ function getCurrentUser() {
     )
 }
 
-function actionOpenOverpassSearch() {
+function actionOpenOverpassSearch(event) {
+    suppressOverpassOpeningKeyRepeats(event)
     setTimeout(async () => {
         await interceptMapManually()
         try {

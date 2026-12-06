@@ -1233,7 +1233,8 @@ function getCurrentUser() {
     )
 }
 
-function actionOpenOverpassSearch() {
+function actionOpenOverpassSearch(event) {
+    suppressOverpassOpeningKeyRepeats(event)
     setTimeout(async () => {
         await interceptMapManually()
         try {
