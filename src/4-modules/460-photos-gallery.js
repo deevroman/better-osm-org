@@ -417,19 +417,19 @@ function renderPhotosPreview(withPhotos) {
         addClick(previewEl)
         setTimeout(async () => {
             const id = previewEl.getAttribute("data-wikimedia-id")
-            let resolvedId = id
+            let res
             if (id?.startsWith("Category:")) {
-                const categoryResponse = await downloadWikimediaCategoryInfo(id, 1)
-                resolvedId = categoryResponse?.query?.categorymembers?.[0]?.title
+                const photos = await downloadWikimediaCategoryPhotos(id, 1)
+                res = photos[0]?.response
+            } else if (id) {
+                res = await downloadWikimediaInfo(id)
             }
-            if (!resolvedId) {
-                return
-            }
-            const res = await downloadWikimediaInfo(resolvedId)
-            const thumbSrc = res["query"]["pages"]["-1"]["imageinfo"][0]["thumburl"]
+            const info = res?.query?.pages?.["-1"]?.imageinfo?.[0]
+            if (!info?.thumburl) return
+            const thumbSrc = info.thumburl
 
             previewEl.setAttribute("data-photo-thumb-src", thumbSrc)
-            previewEl.setAttribute("data-photo-zoom-src", res["query"]["pages"]["-1"]["imageinfo"][0]["url"])
+            previewEl.setAttribute("data-photo-zoom-src", info.url)
             attachPhotosCarouselHoverZoom(previewEl)
             if (previewEl.querySelector("img")) {
                 return
