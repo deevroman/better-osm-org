@@ -26,9 +26,9 @@ function addRelationVersionView() {
         const id = parseInt(match[1])
         const timestamp = document.querySelector("time").getAttribute("datetime")
         try {
-            const { restrictionRelationErrors } = await loadRelationVersionMembersViaOverpass(id, timestamp)
+            const { restrictionRelationErrors, buildingRelationErrors } = await loadRelationVersionMembersViaOverpass(id, timestamp)
             showValidationStatus(
-                restrictionRelationErrors,
+                [...restrictionRelationErrors, ...buildingRelationErrors],
                 document.querySelector("#sidebar_content > :is(div, turbo-frame) details summary"),
             )
         } catch (e) {

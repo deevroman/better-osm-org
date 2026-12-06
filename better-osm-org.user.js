@@ -8784,6 +8784,13 @@ function isEqualCoordinates(latLon1, latLon2) {
     return latLon1.lat === latLon2.lat && latLon1.lon === latLon2.lon
 }
 
+function validateBuildingRelation(rel) {
+    if (rel?.tags?.type !== "building") return []
+    return (rel.members ?? [])
+        .filter(member => member.role === "outer")
+        .map(member => `Incorrect member: ${member.type}/${member.ref} with "outer" role`)
+}
+
 /**
  * @param {ExtendedRelationVersion} rel
  * @return {string[]}
@@ -19069,6 +19076,7 @@ const overpassCache = {}
  *   bbox: BBOX,
  *   isRestriction: boolean,
  *   restrictionRelationErrors: string[]
+ *   buildingRelationErrors: string[]
  * }} CachedRelation
  */
 
@@ -19218,6 +19226,7 @@ out geom;
             nodesBbox: nodesBbox,
             isRestriction: isRestriction,
             restrictionRelationErrors: isRestriction ? validateRestriction(overpassGeom.elements[0]) : [],
+            buildingRelationErrors: validateBuildingRelation(overpassGeom.elements[0]),
         }
         console.log(`${cache.geom.length}/${wayCounts} for render`)
     } else {
@@ -19891,6 +19900,11 @@ function setupRelationVersionView() {
                     // TODO highlight in member list
                 }
             })
+            const buildingErrors = validateBuildingRelation(targetVersion)
+            if (buildingErrors.length) {
+                const summary = htmlElem.closest("#element_versions_list > div")?.querySelector("details:last-of-type summary")
+                if (summary) showValidationStatus(buildingErrors, summary)
+            }
             if (isRestrictionObj(targetVersion.tags ?? {})) {
                 /** @type {Object<number, NodeVersion>}}*/
                 const nodeIndex = nodes.reduce((acc, n) => {
@@ -26694,6 +26708,8 @@ async function addHoverForRelationMembers() {
         const childRelations = topRelationFullData.elements.filter(i => i.type === "relation")
         /*** @type {Map<number, RelationVersion>}*/
         const relationsMap = new Map(Object.entries(Object.groupBy(childRelations, i => i.id)).map(([k, v]) => [parseInt(k), v[0]]))
+        const relationSummary = document.querySelector("#sidebar_content > :is(div, turbo-frame):first-of-type details:last-of-type summary")
+        if (relationSummary) showValidationStatus(validateBuildingRelation(relationsMap.get(relation_id)), relationSummary)
         const downloadedRelations = new Set([relation_id])
 
         for (const elem of document.querySelectorAll(`details:last-of-type [href^="/relation/"]:not(.hover-added)`)) {
@@ -28873,9 +28889,9 @@ function addRelationVersionView() {
         const id = parseInt(match[1])
         const timestamp = document.querySelector("time").getAttribute("datetime")
         try {
-            const { restrictionRelationErrors } = await loadRelationVersionMembersViaOverpass(id, timestamp)
+            const { restrictionRelationErrors, buildingRelationErrors } = await loadRelationVersionMembersViaOverpass(id, timestamp)
             showValidationStatus(
-                restrictionRelationErrors,
+                [...restrictionRelationErrors, ...buildingRelationErrors],
                 document.querySelector("#sidebar_content > :is(div, turbo-frame) details summary"),
             )
         } catch (e) {
