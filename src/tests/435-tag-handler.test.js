@@ -34,6 +34,7 @@ function setup(key, value) {
     const handlers = Object.fromEntries(names.map(name => [name, (...args) => calls.push([name, ...args])]))
     const context = vm.createContext({
         ...handlers,
+        location: { pathname: "/node/1" },
         needValidateOpeningHoursKey: key => key.startsWith("opening_hours"),
         needValidatePhoneKey: key => key === "phone",
         needValidateEmailKey: key => key === "email",

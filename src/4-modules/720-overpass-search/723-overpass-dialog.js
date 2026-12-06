@@ -67,11 +67,12 @@ function registerOverpassSearchStyles() {
     )
 }
 
-async function showOverpassSearchDialog() {
+async function showOverpassSearchDialog(initialQuery = null, autoSearch = false) {
     if (document.querySelector("#better-osm-overpass-search")) return
     const previousFocus = document.activeElement
     const lastQuery = await GM.getValue("lastOverpassQuery", "")
     let rawQuery = await GM.getValue("lastOverpassQueryIsRaw", false)
+    if (initialQuery !== null) rawQuery = false
     if (document.querySelector("#better-osm-overpass-search")) return
 
     const dialog = document.createElement("dialog")
@@ -107,7 +108,7 @@ async function showOverpassSearchDialog() {
     const input = document.createElement("textarea")
     input.rows = 1
     input.required = true
-    input.value = lastQuery
+    input.value = initialQuery ?? lastQuery
     inputLabel.append(inputCaption, input)
     for (const example of exampleQueries) {
         const button = document.createElement("button")
@@ -230,4 +231,5 @@ async function showOverpassSearchDialog() {
     resizeInput()
     input.focus()
     input.select()
+    if (autoSearch) form.requestSubmit()
 }

@@ -26,7 +26,97 @@ function makeLinksInVersionTagClickable(row, objType) {
     const keyCell = row.querySelector("th")
     if (!keyCell) return
     const valueCell = row.querySelector("td .current-value-span") ? row.querySelector("td .current-value-span") : row.querySelector("td")
+    row.oncontextmenu = e => {
+        const currentValue = row.querySelector("td .current-value-span") ?? row.querySelector("td")
+        showTagContextMenu(e, keyCell.textContent, currentValue.textContent)
+    }
     return handleTagValue(row, keyCell, valueCell, objType, true)
+}
+
+function showTagContextMenu(e, key, value) {
+    const match = location.pathname.match(/^\/(node|way|relation)\/(\d+)(?:\/history(?:\/\d+)?)?\/?$/)
+    if (!match) return
+    if (e.target.closest("a[href]")) return
+    e.preventDefault()
+    document.querySelectorAll(".betterOsmContextMenu").forEach(menu => menu.remove())
+    const menu = makeContextMenuElem(e)
+    const query = `[out:json][timeout:25];\nnwr[${JSON.stringify(key)}=${JSON.stringify(value)}]({{bbox}});\nout center;`
+    const links = [
+        [t("objectPage.taginfoKey"), `https://taginfo.openstreetmap.org/keys/${encodeURIComponent(key)}`],
+        [t("objectPage.taginfoTag"), `https://taginfo.openstreetmap.org/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
+        ["Overpass Turbo", `https://overpass-turbo.eu/?${new URLSearchParams({ Q: query })}`],
+    ]
+    for (const [label, href] of links) {
+        const item = document.createElement("div")
+        const link = document.createElement("a")
+        link.textContent = label
+        link.href = href
+        link.target = "_blank"
+        link.rel = "noopener noreferrer"
+        item.appendChild(link)
+        menu.appendChild(item)
+    }
+    const nearbyItem = document.createElement("div")
+    const nearbyLink = document.createElement("a")
+    nearbyLink.href = "#"
+    nearbyLink.textContent = t("objectPage.findNearby")
+    nearbyLink.onclick = event => {
+        event.preventDefault()
+        menu.remove()
+        document.querySelector("#better-osm-overpass-search")?.close()
+        void showOverpassSearchDialog(`[${JSON.stringify(key)}=${JSON.stringify(value)}]`, true)
+    }
+    nearbyItem.appendChild(nearbyLink)
+    menu.appendChild(nearbyItem)
+    const item = document.createElement("div")
+    const link = document.createElement("a")
+    link.href = `/${match[1]}/${match[2]}/history`
+    link.textContent = t("objectPage.firstTagVersion")
+    link.onclick = async event => {
+        event.preventDefault()
+        menu.remove()
+        try {
+            const objectHistory = await getObjectHistory(match[1], Number(match[2]))
+            const first = objectHistory.filter(version => Object.hasOwn(version.tags ?? {}, key)).sort((a, b) => a.version - b.version)[0]
+            if (!first) throw new Error(t("objectPage.tagHistoryNotFound"))
+            if (location.pathname.match(/\/history\/?$/)) {
+                const versionLink = document.querySelector(`#element_versions_list h4 a[href$="/history/${first.version}"]`)
+                const versionElement = versionLink?.closest("#element_versions_list > div")
+                if (versionElement) {
+                    versionElement.scrollIntoView({ block: "start" })
+                    return
+                }
+            }
+            const url = new URL(link.href, location.href)
+            url.searchParams.set("better_osm_tag_version", first.version)
+            if (location.pathname.match(/\/history\/?$/)) {
+                history.replaceState(history.state, "", url)
+                scrollToFirstTagVersion()
+            } else {
+                location.assign(url.href)
+            }
+        } catch (error) {
+            alert(error.message ?? error)
+        }
+    }
+    item.appendChild(link)
+    menu.appendChild(item)
+    document.body.appendChild(menu)
+    document.addEventListener("click", () => menu.remove(), { once: true })
+}
+
+function scrollToFirstTagVersion() {
+    const url = new URL(location.href)
+    const version = url.searchParams.get("better_osm_tag_version")
+    if (!/^\d+$/.test(version ?? "")) return
+    const link = document.querySelector(`#element_versions_list h4 a[href$="/history/${version}"]`)
+    if (!link) {
+        document.querySelector("#older_element_versions_navigation a")?.click()
+        return
+    }
+    link.closest("#element_versions_list > div")?.scrollIntoView({ block: "start" })
+    url.searchParams.delete("better_osm_tag_version")
+    history.replaceState(history.state, "", url)
 }
 
 function makeLinksInVersionTagsClickable() {
@@ -41,6 +131,7 @@ function makeLinksInVersionTagsClickable() {
         }
         validateTagCombinations(tags)
     }
+    scrollToFirstTagVersion()
 
     const tagsTable = document.querySelector(".browse-tag-list")
     if (tagsTable) {
