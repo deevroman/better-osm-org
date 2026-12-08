@@ -9485,7 +9485,11 @@ function makeUsernameInNotesFilterable() {
 
 // todo remove this
 // prettier-ignore
-const mainTags = ["shop", "building", "amenity", "man_made", "highway", "natural", "aeroway", "historic", "railway", "tourism", "landuse", "leisure"]
+const mainTags = [
+    "shop", "building", "amenity", "man_made", "highway",
+    "natural", "aeroway", "historic", "railway", "tourism",
+    "landuse", "leisure", "xmas:feature"
+]
 
 async function getPrevNextChangesetsIDs(changeset_id) {
     const changesetMetadata = await loadChangesetMetadata(changeset_id)
