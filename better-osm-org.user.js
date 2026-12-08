@@ -17609,7 +17609,11 @@ function showTagContextMenu(e, key, value) {
                 history.replaceState(history.state, "", url)
                 scrollToFirstTagVersion()
             } else {
-                location.assign(url.href)
+                try {
+                    getWindow().OSM.router.route(url.pathname + url.search)
+                } catch (e) {
+                    location.assign(url.href)
+                }
             }
         } catch (error) {
             alert(error.message ?? error)
