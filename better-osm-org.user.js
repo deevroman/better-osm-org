@@ -685,6 +685,9 @@ _translations["en"] = {
         photoBy: "Photo by {author}",
         observedBy: "Observed by {user}",
         invalidPhone: "{value} invalid phone according to libphonenumber.js",
+        phoneTooShort: "{value}: not enough digits in the phone number",
+        phoneTooLong: "{value}: too many digits in the phone number",
+        phoneInvalidLength: "{value}: phone number has an invalid length",
         invalidEmail: "{value} invalid email",
         typeOnlyForRelations: "type=* only for relations",
         suspiciousRelationType: "type={value} used < 50 times. This is probably a mistake.",
@@ -1174,6 +1177,9 @@ _translations["tr"] = {
         photoBy: "Fotoğraf: {author}",
         observedBy: "Gözlemleyen: {user}",
         invalidPhone: "{value} libphonenumber.js'e göre geçersiz telefon numarası",
+        phoneTooShort: "{value}: telefon numarasında yeterli rakam yok",
+        phoneTooLong: "{value}: telefon numarasında çok fazla rakam var",
+        phoneInvalidLength: "{value}: telefon numarasının uzunluğu geçersiz",
         invalidEmail: "{value} geçersiz e-posta",
         typeOnlyForRelations: "type=* yalnızca ilişkiler için kullanılır",
         suspiciousRelationType: "type={value} < 50 kez kullanılmış. Bu muhtemelen bir hata.",
@@ -1666,6 +1672,9 @@ _translations["ru"] = {
         photoBy: "Фото: {author}",
         observedBy: "Наблюдал: {user}",
         invalidPhone: "{value} некорректный номер телефона по мнению libphonenumber.js",
+        phoneTooShort: "{value}: недостаточно цифр в номере телефона",
+        phoneTooLong: "{value}: слишком много цифр в номере телефона",
+        phoneInvalidLength: "{value}: недопустимая длина номера телефона",
         invalidEmail: "{value} некорректный email",
         typeOnlyForRelations: "type=* используется только для отношений",
         suspiciousRelationType: "type={value} используется в базе меньше 50 раз. Скорее всего, это ошибка.",
@@ -2157,6 +2166,9 @@ _translations["de"] = {
         photoBy: "Foto von {author}",
         observedBy: "Beobachtet von {user}",
         invalidPhone: "{value} ist laut libphonenumber.js keine gültige Telefonnummer",
+        phoneTooShort: "{value}: zu wenige Ziffern in der Telefonnummer",
+        phoneTooLong: "{value}: zu viele Ziffern in der Telefonnummer",
+        phoneInvalidLength: "{value}: Telefonnummer hat eine ungültige Länge",
         invalidEmail: "{value} ist keine gültige E-Mail-Adresse",
         typeOnlyForRelations: "type=* nur für Relationen",
         suspiciousRelationType: "type={value} wird seltener als 50 Mal verwendet. Das ist wahrscheinlich ein Fehler.",
@@ -2649,6 +2661,9 @@ _translations["fr"] = {
         photoBy: "Photo par {author}",
         observedBy: "Observé par {user}",
         invalidPhone: "{value} numéro de téléphone invalide selon libphonenumber.js",
+        phoneTooShort: "{value} : pas assez de chiffres dans le numéro de téléphone",
+        phoneTooLong: "{value} : trop de chiffres dans le numéro de téléphone",
+        phoneInvalidLength: "{value} : longueur du numéro de téléphone invalide",
         invalidEmail: "{value} e-mail invalide",
         typeOnlyForRelations: "type=* uniquement pour les relations",
         suspiciousRelationType: "type={value} est utilisé moins de 50 fois. C'est probablement une erreur.",
@@ -3134,6 +3149,9 @@ _translations["hr"] = {
         photoBy: "Fotografija: {author}",
         observedBy: "Promatrao: {user}",
         invalidPhone: "{value} nije valjan broj telefona prema libphonenumber.js",
+        phoneTooShort: "{value}: premalo znamenki u broju telefona",
+        phoneTooLong: "{value}: previše znamenki u broju telefona",
+        phoneInvalidLength: "{value}: nevaljana duljina broja telefona",
         invalidEmail: "{value} nije valjana e-mail adresa",
         typeOnlyForRelations: "type=* samo za relacije",
         suspiciousRelationType: "type={value} koristi se manje od 50 puta. To je vjerojatno greška.",
@@ -3625,6 +3643,9 @@ _translations["uk"] = {
         photoBy: "Фото: {author}",
         observedBy: "Спостерігав: {user}",
         invalidPhone: "{value} некоректний номер телефону за версією libphonenumber.js",
+        phoneTooShort: "{value}: недостатньо цифр у номері телефону",
+        phoneTooLong: "{value}: забагато цифр у номері телефону",
+        phoneInvalidLength: "{value}: неприпустима довжина номера телефону",
         invalidEmail: "{value} некоректний email",
         typeOnlyForRelations: "type=* використовується лише для відношень",
         suspiciousRelationType: "type={value} використовується менше 50 разів. Найімовірніше, це помилка.",
@@ -16869,10 +16890,25 @@ function makePhoneValue(valueCell, key) {
             valueCell.title = t("objectPage.phoneMustStartPlus")
             valueCell.classList.add("fixme-tag")
             valueCell.querySelectorAll("a").forEach(i => i.classList.add("fixme-tag"))
-        } else if (!valueCell.textContent.split(";").every(i => libphonenumber.isPossiblePhoneNumber(i.trim()))) {
-            valueCell.title = t("objectPage.invalidPhone", { value: valueCell.textContent })
-            valueCell.classList.add("warn-tag")
-            valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+        } else {
+            const errorKeys = {
+                TOO_SHORT: "objectPage.phoneTooShort",
+                TOO_LONG: "objectPage.phoneTooLong",
+                INVALID_LENGTH: "objectPage.phoneInvalidLength",
+            }
+            const errors = valueCell.textContent
+                .split(";")
+                .map(value => {
+                    value = value.trim()
+                    const error = libphonenumber.validatePhoneNumberLength(value)
+                    return error ? t(errorKeys[error] ?? "objectPage.invalidPhone", { value }) : null
+                })
+                .filter(Boolean)
+            if (errors.length) {
+                valueCell.title = errors.join("\n")
+                valueCell.classList.add("warn-tag")
+                valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+            }
         }
     } catch (e) {
         console.error(e)
