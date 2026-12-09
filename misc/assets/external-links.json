@@ -151,6 +151,11 @@
       "description": ""
     },
     {
+      "name": "DendrOSM \uD83C\uDF33",
+      "template": "https://ivanbranco.github.io/tree-osm-qa/index.html#map={zoom}/{latitude}/{longitude}",
+      "description": ""
+    },
+    {
       "name": "Spy Glass",
       "template": "https://spyglass.jochentopf.com/?#p={zoom}/{latitude}/{longitude}",
       "description": "",
