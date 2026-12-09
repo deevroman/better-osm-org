@@ -56,18 +56,18 @@ function showTagContextMenu(e, key, value) {
         item.appendChild(link)
         menu.appendChild(item)
     }
-    const nearbyItem = document.createElement("div")
-    const nearbyLink = document.createElement("a")
-    nearbyLink.href = "#"
-    nearbyLink.textContent = t("objectPage.findNearby")
-    nearbyLink.onclick = event => {
+    const bboxItem = document.createElement("div")
+    const bboxLink = document.createElement("a")
+    bboxLink.href = "#"
+    bboxLink.textContent = t("objectPage.findInBbox")
+    bboxLink.onclick = event => {
         event.preventDefault()
         menu.remove()
         document.querySelector("#better-osm-overpass-search")?.close()
         void showOverpassSearchDialog(`[${JSON.stringify(key)}=${JSON.stringify(value)}]`, true)
     }
-    nearbyItem.appendChild(nearbyLink)
-    menu.appendChild(nearbyItem)
+    bboxItem.appendChild(bboxLink)
+    menu.appendChild(bboxItem)
     const item = document.createElement("div")
     const link = document.createElement("a")
     link.href = `/${match[1]}/${match[2]}/history`

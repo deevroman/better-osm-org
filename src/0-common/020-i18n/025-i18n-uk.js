@@ -433,7 +433,7 @@ _translations["uk"] = {
         conditionalMustContainAt: "значення тега :conditional має містити @",
         valueStartsWithKey: "значення тега починається з його ключа",
         firstTagVersion: "Перша поява в історії",
-        findNearby: "Знайти поруч",
+        findInBbox: "Знайти в bbox",
         taginfoKey: "Taginfo: ключ",
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не знайдено в доступній історії",

@@ -432,7 +432,7 @@ _translations["hr"] = {
         conditionalMustContainAt: "vrijednost oznake :conditional mora sadržavati @",
         valueStartsWithKey: "vrijednost oznake počinje njezinim ključem",
         firstTagVersion: "Prvo pojavljivanje u povijesti",
-        findNearby: "Pronađi u blizini",
+        findInBbox: "Pronađi unutar bboxa",
         taginfoKey: "Taginfo: ključ",
         taginfoTag: "Taginfo: oznaka",
         tagHistoryNotFound: "Oznaka nije pronađena u dostupnoj povijesti",

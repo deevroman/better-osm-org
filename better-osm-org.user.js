@@ -654,7 +654,7 @@ _translations["en"] = {
         conditionalMustContainAt: ":conditional tag value must be contain @",
         valueStartsWithKey: "tag value starts with its key",
         firstTagVersion: "First appearance in history",
-        findNearby: "Find nearby",
+        findInBbox: "Find in bbox",
         taginfoKey: "Taginfo: key",
         taginfoTag: "Taginfo: tag",
         tagHistoryNotFound: "Tag not found in available history",
@@ -1143,7 +1143,7 @@ _translations["tr"] = {
         conditionalMustContainAt: ":conditional etiket değeri @ içermelidir",
         valueStartsWithKey: "etiket değeri kendi anahtarıyla başlıyor",
         firstTagVersion: "Geçmişte ilk görünüm",
-        findNearby: "Yakında bul",
+        findInBbox: "Bbox içinde bul",
         taginfoKey: "Taginfo: anahtar",
         taginfoTag: "Taginfo: etiket",
         tagHistoryNotFound: "Etiket mevcut geçmişte bulunamadı",
@@ -1646,7 +1646,7 @@ _translations["ru"] = {
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
         valueStartsWithKey: "значение тега начинается с его ключа",
         firstTagVersion: "Первое появление в истории",
-        findNearby: "Найти рядом",
+        findInBbox: "Найти в bbox",
         taginfoKey: "Taginfo: ключ",
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не найден в доступной истории",
@@ -2137,7 +2137,7 @@ _translations["de"] = {
         conditionalMustContainAt: "Der Wert des Tags :conditional muss @ enthalten",
         valueStartsWithKey: "Der Tag-Wert beginnt mit seinem Schlüssel",
         firstTagVersion: "Erstes Auftreten im Verlauf",
-        findNearby: "In der Nähe suchen",
+        findInBbox: "In der Bbox suchen",
         taginfoKey: "Taginfo: Schlüssel",
         taginfoTag: "Taginfo: Tag",
         tagHistoryNotFound: "Tag im verfügbaren Verlauf nicht gefunden",
@@ -2629,7 +2629,7 @@ _translations["fr"] = {
         conditionalMustContainAt: "la valeur du tag :conditional doit contenir @",
         valueStartsWithKey: "la valeur du tag commence par sa clé",
         firstTagVersion: "Première apparition dans l'historique",
-        findNearby: "Rechercher à proximité",
+        findInBbox: "Rechercher dans la bbox",
         taginfoKey: "Taginfo : clé",
         taginfoTag: "Taginfo : tag",
         tagHistoryNotFound: "Tag introuvable dans l'historique disponible",
@@ -3116,7 +3116,7 @@ _translations["hr"] = {
         conditionalMustContainAt: "vrijednost oznake :conditional mora sadržavati @",
         valueStartsWithKey: "vrijednost oznake počinje njezinim ključem",
         firstTagVersion: "Prvo pojavljivanje u povijesti",
-        findNearby: "Pronađi u blizini",
+        findInBbox: "Pronađi unutar bboxa",
         taginfoKey: "Taginfo: ključ",
         taginfoTag: "Taginfo: oznaka",
         tagHistoryNotFound: "Oznaka nije pronađena u dostupnoj povijesti",
@@ -3604,7 +3604,7 @@ _translations["uk"] = {
         conditionalMustContainAt: "значення тега :conditional має містити @",
         valueStartsWithKey: "значення тега починається з його ключа",
         firstTagVersion: "Перша поява в історії",
-        findNearby: "Знайти поруч",
+        findInBbox: "Знайти в bbox",
         taginfoKey: "Taginfo: ключ",
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не знайдено в доступній історії",
@@ -17572,18 +17572,18 @@ function showTagContextMenu(e, key, value) {
         item.appendChild(link)
         menu.appendChild(item)
     }
-    const nearbyItem = document.createElement("div")
-    const nearbyLink = document.createElement("a")
-    nearbyLink.href = "#"
-    nearbyLink.textContent = t("objectPage.findNearby")
-    nearbyLink.onclick = event => {
+    const bboxItem = document.createElement("div")
+    const bboxLink = document.createElement("a")
+    bboxLink.href = "#"
+    bboxLink.textContent = t("objectPage.findInBbox")
+    bboxLink.onclick = event => {
         event.preventDefault()
         menu.remove()
         document.querySelector("#better-osm-overpass-search")?.close()
         void showOverpassSearchDialog(`[${JSON.stringify(key)}=${JSON.stringify(value)}]`, true)
     }
-    nearbyItem.appendChild(nearbyLink)
-    menu.appendChild(nearbyItem)
+    bboxItem.appendChild(bboxLink)
+    menu.appendChild(bboxItem)
     const item = document.createElement("div")
     const link = document.createElement("a")
     link.href = `/${match[1]}/${match[2]}/history`

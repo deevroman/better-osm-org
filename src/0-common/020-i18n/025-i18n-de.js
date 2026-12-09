@@ -436,7 +436,7 @@ _translations["de"] = {
         conditionalMustContainAt: "Der Wert des Tags :conditional muss @ enthalten",
         valueStartsWithKey: "Der Tag-Wert beginnt mit seinem Schlüssel",
         firstTagVersion: "Erstes Auftreten im Verlauf",
-        findNearby: "In der Nähe suchen",
+        findInBbox: "In der Bbox suchen",
         taginfoKey: "Taginfo: Schlüssel",
         taginfoTag: "Taginfo: Tag",
         tagHistoryNotFound: "Tag im verfügbaren Verlauf nicht gefunden",
