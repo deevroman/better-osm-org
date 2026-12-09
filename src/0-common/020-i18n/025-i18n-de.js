@@ -115,7 +115,7 @@ _translations["de"] = {
         downloadAllVersions: "Alle Versionen herunterladen",
         toggleCompactTagsDiff: "Zwischen vollständigem und kompaktem Tag-Diff umschalten.\nDu kannst auch die Taste T verwenden.",
         hidePreviousValue: "Klicken, um den vorherigen Wert auszublenden",
-        tagsCount: ({ count }) => `${count} Tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} Tag", other: "{count} Tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Die Linie wurde umgedreht",
@@ -243,7 +243,7 @@ _translations["de"] = {
     },
     userProfile: {
         allEditors: "Alle Editoren",
-        editorContributions: ({ editor, count }) => `${editor} (${count} Bearbeitung${count === 1 ? "" : "en"})`,
+        editorContributions: { one: "{editor} ({count} Bearbeitung)", other: "{editor} ({count} Bearbeitungen)" },
         osmcha: " [OSMCha] ",
         usernames: "Benutzernamen: ",
         findingBlocks: " Sperren werden gesucht... ",

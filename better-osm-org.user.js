@@ -219,7 +219,8 @@ const localeMap = {
 /** @type {Langs} */
 const currentLocale = Object.entries(localeMap).find(([, locales]) => locales.includes(navigator.language))?.[0] ?? "en"
 
-/** @typedef {string | ((params: Object) => string)} Translation */
+/** @typedef {{other: string, zero?: string, one?: string, two?: string, few?: string, many?: string}} PluralTranslation */
+/** @typedef {string | PluralTranslation | ((params: Object) => string)} Translation */
 /** @typedef {Record<string, Record<string, Translation>>} Translations */
 const _translations = /** @type {Record<Langs, Translations>} */ {}
 
@@ -339,7 +340,7 @@ _translations["en"] = {
         downloadAllVersions: "Download all versions",
         toggleCompactTagsDiff: "Toggle between full and compact tags diff.\nYou can also use the T key.",
         hidePreviousValue: "Click for hide previous value",
-        tagsCount: ({ count }) => `${count} tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} tag", other: "{count} tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ The line has been reversed",
@@ -466,7 +467,7 @@ _translations["en"] = {
     },
     userProfile: {
         allEditors: "All editors",
-        editorContributions: ({ editor, count }) => ` ${editor} (${count} contribution${count === 1 ? "" : "s"})`,
+        editorContributions: { one: " {editor} ({count} contribution)", other: " {editor} ({count} contributions)" },
         osmcha: " [OSMCha] ",
         usernames: "Usernames: ",
         findingBlocks: " Finding blocks... ",
@@ -824,7 +825,7 @@ _translations["tr"] = {
         downloadAllVersions: "Tüm sürümleri indir",
         toggleCompactTagsDiff: "Tam ve kompakt etiket farkı arasında geçiş yap.\nT tuşunu da kullanabilirsiniz.",
         hidePreviousValue: "Önceki değeri gizlemek için tıklayın",
-        tagsCount: ({ count }) => `${count} etiket`,
+        tagsCount: { other: "{count} etiket" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Çizgi ters çevrilmiş",
@@ -952,7 +953,7 @@ _translations["tr"] = {
     },
     userProfile: {
         allEditors: "Tüm düzenleyiciler",
-        editorContributions: ({ editor, count }) => `${editor} (${count} katkı)`,
+        editorContributions: { other: "{editor} ({count} katkı)" },
         osmcha: " [OSMCha] ",
         usernames: "Kullanıcı adları: ",
         findingBlocks: " Engellemeler aranıyor... ",
@@ -1313,15 +1314,7 @@ _translations["ru"] = {
         downloadAllVersions: "Скачать все версии",
         toggleCompactTagsDiff: "Переключить между полным и компактным diff тегов.\nТакже можно использовать клавишу T.",
         hidePreviousValue: "Нажмите, чтобы скрыть предыдущее значение",
-        tagsCount: ({ count }) => {
-            if (count === 1) {
-                return `${count} тег`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${count} тега`
-            }
-            return `${count} тегов`
-        },
+        tagsCount: { one: "{count} тег", few: "{count} тега", many: "{count} тегов", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: " ⓘ Линию перевернули",
@@ -1449,14 +1442,11 @@ _translations["ru"] = {
     },
     userProfile: {
         allEditors: "Все редакторы",
-        editorContributions: ({ editor, count }) => {
-            if (count === 1) {
-                return `${editor} (1 правка)`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${editor} (${count} правок)`
-            }
-            return `${editor} (${count} правка)`
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
         },
         osmcha: " [OSMCha] ",
         usernames: "Имена пользователей: ",
@@ -1817,7 +1807,7 @@ _translations["de"] = {
         downloadAllVersions: "Alle Versionen herunterladen",
         toggleCompactTagsDiff: "Zwischen vollständigem und kompaktem Tag-Diff umschalten.\nDu kannst auch die Taste T verwenden.",
         hidePreviousValue: "Klicken, um den vorherigen Wert auszublenden",
-        tagsCount: ({ count }) => `${count} Tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} Tag", other: "{count} Tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Die Linie wurde umgedreht",
@@ -1945,7 +1935,7 @@ _translations["de"] = {
     },
     userProfile: {
         allEditors: "Alle Editoren",
-        editorContributions: ({ editor, count }) => `${editor} (${count} Bearbeitung${count === 1 ? "" : "en"})`,
+        editorContributions: { one: "{editor} ({count} Bearbeitung)", other: "{editor} ({count} Bearbeitungen)" },
         osmcha: " [OSMCha] ",
         usernames: "Benutzernamen: ",
         findingBlocks: " Sperren werden gesucht... ",
@@ -2309,7 +2299,7 @@ _translations["fr"] = {
         downloadAllVersions: "Télécharger toutes les versions",
         toggleCompactTagsDiff: "Basculer entre le diff complet et compact des tags.\nVous pouvez aussi utiliser la touche T.",
         hidePreviousValue: "Cliquer pour masquer la valeur précédente",
-        tagsCount: ({ count }) => `${count} balise${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} balise", other: "{count} balises" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ La ligne a été inversée",
@@ -2437,7 +2427,7 @@ _translations["fr"] = {
     },
     userProfile: {
         allEditors: "Tous les éditeurs",
-        editorContributions: ({ editor, count }) => `${editor} (${count} modification${count === 1 ? "" : "s"})`,
+        editorContributions: { one: "{editor} ({count} modification)", other: "{editor} ({count} modifications)" },
         osmcha: " [OSMCha] ",
         usernames: "Noms d'utilisateur : ",
         findingBlocks: " Recherche des blocages... ",
@@ -2797,8 +2787,7 @@ _translations["hr"] = {
         downloadAllVersions: "Preuzmi sve verzije",
         toggleCompactTagsDiff: "Prebaci između punog i sažetog diffa oznaka.\nMožete koristiti i tipku T.",
         hidePreviousValue: "Kliknite za skrivanje prethodne vrijednosti",
-        tagsCount: ({ count }) =>
-            `${count} oznak${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"}`,
+        tagsCount: { one: "{count} oznaka", few: "{count} oznake", other: "{count} oznaka" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Linija je obrnuta",
@@ -2925,8 +2914,7 @@ _translations["hr"] = {
     },
     userProfile: {
         allEditors: "Svi editori",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} izmjen${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"})`,
+        editorContributions: { one: "{editor} ({count} izmjena)", few: "{editor} ({count} izmjene)", other: "{editor} ({count} izmjena)" },
         osmcha: " [OSMCha] ",
         usernames: "Korisnička imena: ",
         findingBlocks: " Traženje blokada... ",
@@ -3285,8 +3273,7 @@ _translations["uk"] = {
         downloadAllVersions: "Завантажити всі версії",
         toggleCompactTagsDiff: "Перемикати між повним і компактним diff тегів.\nТакож можна використати клавішу T.",
         hidePreviousValue: "Натисніть, щоб приховати попереднє значення",
-        tagsCount: ({ count }) =>
-            `${count} тег${count % 10 === 1 && count % 100 !== 11 ? "" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "и" : "ів"}`,
+        tagsCount: { one: "{count} тег", few: "{count} теги", many: "{count} тегів", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Лінію було розвернуто",
@@ -3414,8 +3401,12 @@ _translations["uk"] = {
     },
     userProfile: {
         allEditors: "Усі редактори",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} прав${count % 10 === 1 && count % 100 !== 11 ? "ка" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "ки" : "ок"})`,
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
+        },
         osmcha: " [OSMCha] ",
         usernames: "Імена користувачів: ",
         findingBlocks: " Шукаємо блокування... ",
@@ -3680,9 +3671,20 @@ if (Object.keys(flattenTranslations).length !== Object.keys(flattenTranslationsE
 /**
  * @param {Translation} translation
  * @param {Object|null} params
+ * @param {Langs} locale
  * @return {string}
  */
-function formatTranslation(translation, params = null) {
+function formatTranslation(translation, params = null, locale = currentLocale) {
+    if (translation && typeof translation === "object") {
+        if (typeof translation.other !== "string") {
+            throw new TypeError("Plural translations require an other form")
+        }
+        if (typeof params?.count !== "number" || !Number.isFinite(params.count)) {
+            throw new TypeError("Plural translations require a finite numeric count")
+        }
+        const category = new Intl.PluralRules(locale).select(params.count)
+        translation = translation[category] ?? translation.other
+    }
     if (typeof translation === "string") {
         if (params === null) {
             return translation
@@ -3702,7 +3704,9 @@ function formatTranslation(translation, params = null) {
  * @return {string}
  */
 function t(key, params = null) {
-    return formatTranslation(flattenTranslations[key] ?? flattenTranslationsEn[key] ?? key, params)
+    const translation = flattenTranslations[key]
+    if (translation != null) return formatTranslation(translation, params, currentLocale)
+    return formatTranslation(flattenTranslationsEn[key] ?? key, params, "en")
 }
 
 //</editor-fold>

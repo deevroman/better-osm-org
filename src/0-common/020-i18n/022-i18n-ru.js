@@ -114,15 +114,7 @@ _translations["ru"] = {
         downloadAllVersions: "Скачать все версии",
         toggleCompactTagsDiff: "Переключить между полным и компактным diff тегов.\nТакже можно использовать клавишу T.",
         hidePreviousValue: "Нажмите, чтобы скрыть предыдущее значение",
-        tagsCount: ({ count }) => {
-            if (count === 1) {
-                return `${count} тег`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${count} тега`
-            }
-            return `${count} тегов`
-        },
+        tagsCount: { one: "{count} тег", few: "{count} тега", many: "{count} тегов", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: " ⓘ Линию перевернули",
@@ -250,14 +242,11 @@ _translations["ru"] = {
     },
     userProfile: {
         allEditors: "Все редакторы",
-        editorContributions: ({ editor, count }) => {
-            if (count === 1) {
-                return `${editor} (1 правка)`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${editor} (${count} правок)`
-            }
-            return `${editor} (${count} правка)`
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
         },
         osmcha: " [OSMCha] ",
         usernames: "Имена пользователей: ",
