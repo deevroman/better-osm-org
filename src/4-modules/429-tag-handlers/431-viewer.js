@@ -33,6 +33,9 @@ const contextMenuCSS = `
         padding-bottom: 6px;
         padding-left: 6px;
     }
+    .betterOsmContextMenu.tag-context-menu > div > a {
+        flex: 1;
+    }
     .betterOsmContextMenu div .pin {
         align-content: center;
         padding-right: 8px;
