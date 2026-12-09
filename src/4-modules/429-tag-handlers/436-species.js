@@ -9,11 +9,15 @@ const speciesPagesCache = resourceCacher(
 )
 let speciesPagesLoading
 
-async function makeSpeciesValue(elem) {
-    if (!GM_config.get("ImagesAndLinksInTags") || elem.classList.contains("species-linked") || !isSimpleNode(elem)) return
+async function getSpeciesPages() {
     speciesPagesLoading ??= speciesPagesCache.init().finally(() => (speciesPagesLoading = null))
     await speciesPagesLoading
-    const pages = speciesPagesCache.get()
+    return speciesPagesCache.get()
+}
+
+async function makeSpeciesValue(elem) {
+    if (!GM_config.get("ImagesAndLinksInTags") || elem.classList.contains("species-linked") || !isSimpleNode(elem)) return
+    const pages = await getSpeciesPages()
     if (!pages || elem.classList.contains("species-linked") || !isSimpleNode(elem)) return
     const textNode = elem.firstChild
     const value = textNode.textContent

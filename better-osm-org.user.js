@@ -17484,11 +17484,15 @@ const speciesPagesCache = resourceCacher(
 )
 let speciesPagesLoading
 
-async function makeSpeciesValue(elem) {
-    if (!GM_config.get("ImagesAndLinksInTags") || elem.classList.contains("species-linked") || !isSimpleNode(elem)) return
+async function getSpeciesPages() {
     speciesPagesLoading ??= speciesPagesCache.init().finally(() => (speciesPagesLoading = null))
     await speciesPagesLoading
-    const pages = speciesPagesCache.get()
+    return speciesPagesCache.get()
+}
+
+async function makeSpeciesValue(elem) {
+    if (!GM_config.get("ImagesAndLinksInTags") || elem.classList.contains("species-linked") || !isSimpleNode(elem)) return
+    const pages = await getSpeciesPages()
     if (!pages || elem.classList.contains("species-linked") || !isSimpleNode(elem)) return
     const textNode = elem.firstChild
     const value = textNode.textContent
@@ -17560,6 +17564,11 @@ function showTagContextMenu(e, key, value) {
     document.querySelectorAll(".betterOsmContextMenu").forEach(menu => menu.remove())
     const menu = makeContextMenuElem(e)
     menu.classList.add("tag-context-menu")
+    function positionMenu() {
+        const clickY = e.pageY || e.target.getBoundingClientRect().bottom + window.scrollY
+        const bottom = window.scrollY + window.innerHeight
+        menu.style.top = `${clickY + menu.offsetHeight > bottom ? Math.max(window.scrollY, clickY - menu.offsetHeight) : clickY}px`
+    }
     const query = `[out:json][timeout:25];\nnwr[${JSON.stringify(key)}=${JSON.stringify(value)}]({{bbox}});\nout center;`
     const [lat, lon, zoom] = getCurrentXYZ()
     const links = [
@@ -17589,6 +17598,29 @@ function showTagContextMenu(e, key, value) {
     }
     bboxItem.appendChild(bboxLink)
     menu.appendChild(bboxItem)
+    if (key.toLowerCase() === "species") {
+        void getSpeciesPages()
+            .then(pages => {
+                if (!pages || !menu.isConnected) return
+                for (const name of value
+                    .split(";")
+                    .map(part => part.trim())
+                    .filter(Boolean)) {
+                    const normalized = name.toLowerCase()
+                    if (!Object.hasOwn(pages, normalized) || !pages[normalized]) continue
+                    const speciesItem = document.createElement("div")
+                    const speciesLink = document.createElement("a")
+                    speciesLink.textContent = `🌳 DendrOSM: ${name}`
+                    speciesLink.href = speciesPagesUrl + pages[normalized] + ".html"
+                    speciesLink.target = "_blank"
+                    speciesLink.rel = "noopener noreferrer"
+                    speciesItem.appendChild(speciesLink)
+                    menu.appendChild(speciesItem)
+                }
+                positionMenu()
+            })
+            .catch(error => console.error("Failed to load species pages", error))
+    }
     const item = document.createElement("div")
     const link = document.createElement("a")
     link.href = `/${match[1]}/${match[2]}/history`
@@ -17628,6 +17660,7 @@ function showTagContextMenu(e, key, value) {
     item.appendChild(link)
     menu.appendChild(item)
     document.body.appendChild(menu)
+    positionMenu()
     document.addEventListener("click", () => menu.remove(), { once: true })
 }
 
