@@ -430,7 +430,7 @@ _translations["en"] = {
         conditionalMustContainAt: ":conditional tag value must be contain @",
         valueStartsWithKey: "tag value starts with its key",
         firstTagVersion: "First appearance in history",
-        findNearby: "Find nearby",
+        findInBbox: "Find in bbox",
         taginfoKey: "Taginfo: key",
         taginfoTag: "Taginfo: tag",
         tagHistoryNotFound: "Tag not found in available history",

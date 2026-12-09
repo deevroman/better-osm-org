@@ -448,7 +448,7 @@ _translations["ru"] = {
         conditionalMustContainAt: "значение тега :conditional должно содержать @",
         valueStartsWithKey: "значение тега начинается с его ключа",
         firstTagVersion: "Первое появление в истории",
-        findNearby: "Найти рядом",
+        findInBbox: "Найти в bbox",
         taginfoKey: "Taginfo: ключ",
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не найден в доступной истории",

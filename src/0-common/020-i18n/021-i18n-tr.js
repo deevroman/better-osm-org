@@ -434,7 +434,7 @@ _translations["tr"] = {
         conditionalMustContainAt: ":conditional etiket değeri @ içermelidir",
         valueStartsWithKey: "etiket değeri kendi anahtarıyla başlıyor",
         firstTagVersion: "Geçmişte ilk görünüm",
-        findNearby: "Yakında bul",
+        findInBbox: "Bbox içinde bul",
         taginfoKey: "Taginfo: anahtar",
         taginfoTag: "Taginfo: etiket",
         tagHistoryNotFound: "Etiket mevcut geçmişte bulunamadı",
