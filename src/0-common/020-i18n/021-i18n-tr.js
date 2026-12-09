@@ -114,7 +114,7 @@ _translations["tr"] = {
         downloadAllVersions: "Tüm sürümleri indir",
         toggleCompactTagsDiff: "Tam ve kompakt etiket farkı arasında geçiş yap.\nT tuşunu da kullanabilirsiniz.",
         hidePreviousValue: "Önceki değeri gizlemek için tıklayın",
-        tagsCount: ({ count }) => `${count} etiket`,
+        tagsCount: { other: "{count} etiket" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Çizgi ters çevrilmiş",
@@ -242,7 +242,7 @@ _translations["tr"] = {
     },
     userProfile: {
         allEditors: "Tüm düzenleyiciler",
-        editorContributions: ({ editor, count }) => `${editor} (${count} katkı)`,
+        editorContributions: { other: "{editor} ({count} katkı)" },
         osmcha: " [OSMCha] ",
         usernames: "Kullanıcı adları: ",
         findingBlocks: " Engellemeler aranıyor... ",

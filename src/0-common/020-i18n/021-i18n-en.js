@@ -114,7 +114,7 @@ _translations["en"] = {
         downloadAllVersions: "Download all versions",
         toggleCompactTagsDiff: "Toggle between full and compact tags diff.\nYou can also use the T key.",
         hidePreviousValue: "Click for hide previous value",
-        tagsCount: ({ count }) => `${count} tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} tag", other: "{count} tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ The line has been reversed",
@@ -241,7 +241,7 @@ _translations["en"] = {
     },
     userProfile: {
         allEditors: "All editors",
-        editorContributions: ({ editor, count }) => ` ${editor} (${count} contribution${count === 1 ? "" : "s"})`,
+        editorContributions: { one: " {editor} ({count} contribution)", other: " {editor} ({count} contributions)" },
         osmcha: " [OSMCha] ",
         usernames: "Usernames: ",
         findingBlocks: " Finding blocks... ",

@@ -112,8 +112,7 @@ _translations["hr"] = {
         downloadAllVersions: "Preuzmi sve verzije",
         toggleCompactTagsDiff: "Prebaci između punog i sažetog diffa oznaka.\nMožete koristiti i tipku T.",
         hidePreviousValue: "Kliknite za skrivanje prethodne vrijednosti",
-        tagsCount: ({ count }) =>
-            `${count} oznak${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"}`,
+        tagsCount: { one: "{count} oznaka", few: "{count} oznake", other: "{count} oznaka" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Linija je obrnuta",
@@ -240,8 +239,7 @@ _translations["hr"] = {
     },
     userProfile: {
         allEditors: "Svi editori",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} izmjen${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"})`,
+        editorContributions: { one: "{editor} ({count} izmjena)", few: "{editor} ({count} izmjene)", other: "{editor} ({count} izmjena)" },
         osmcha: " [OSMCha] ",
         usernames: "Korisnička imena: ",
         findingBlocks: " Traženje blokada... ",
