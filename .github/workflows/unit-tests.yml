@@ -45,6 +45,9 @@ jobs:
       - name: Test tag handling
         run: node --test src/tests/435-tag-handler.test.js
 
+      - name: Test diameter validation
+        run: node --test src/tests/436-diameter.test.js
+
       - name: Test tag combinations
         run: node --test src/tests/433-tag-combinations.test.js
 

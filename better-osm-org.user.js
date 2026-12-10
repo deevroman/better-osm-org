@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Better osm.org
 // @name:ru         Better osm.org
-// @version         1.8.5
+// @version         1.8.6
 // @changelog       v1.8.5: try to search OSM profile for forum user card, right-click menu for tags,
 // @changelog       v1.8.3: support fotoshi=* tags, add lat/lon into opening_hours link
 // @changelog       v1.8.0: use red color for Overpass search results, fix sidebar jumps
@@ -661,6 +661,7 @@ _translations["en"] = {
         taginfoTag: "Taginfo: tag",
         tagHistoryNotFound: "Tag not found in available history",
         minLevelExceedsLevels: "building:min_level exceeds building:levels",
+        invalidDiameter: "diameter must be a positive number with a supported unit (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals conflicts with crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled conflicts with crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked conflicts with crossing:markings",
@@ -1648,6 +1649,7 @@ _translations["ru"] = {
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не найден в доступной истории",
         minLevelExceedsLevels: "building:min_level больше building:levels",
+        invalidDiameter: "диаметр должен быть положительным числом с поддерживаемой единицей (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals противоречит crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled противоречит crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked противоречит указанной разметке crossing:markings",
@@ -17453,6 +17455,8 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         void makeSpeciesValue(valueCell)
     } else if (isVersionPage && (key === "direction" || key === "camera:direction" || key === "light:direction")) {
         makeDirectionValue(row, valueCell)
+    } else if (objType === "node" && (key === "diameter" || key === "diameter_crown")) {
+        makeDiameterValue(row, valueCell, key, isVersionPage)
     } else if (key === "roof:direction") {
         makeRoofDirectionValue(valueCell, row, isVersionPage)
     } else if (key === "roof:orientation") {
@@ -17512,6 +17516,56 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         valueCell.title = t("objectPage.valueStartsWithKey")
     }
     return { key: rawKey, value: valueCell.textContent }
+}
+
+function parseDiameter(value, key) {
+    const match = value.trim().match(/^(\d+(?:\.\d+)?|\.\d+)\s*(mm|cm|m|km|ft|in|")?$/i)
+    if (!match) return null
+    const unit = (match[2] ?? (key === "diameter" ? "mm" : "m")).toLowerCase()
+    const metres = Number(match[1]) * { mm: 0.001, cm: 0.01, m: 1, km: 1000, ft: 0.3048, in: 0.0254, '"': 0.0254 }[unit]
+    return Number.isFinite(metres) && metres > 0 ? metres : null
+}
+
+function renderDiameterTag(lat, lon, value, key, color) {
+    const diameter = parseDiameter(value, key)
+    if (diameter === null || !Number.isFinite(lat) || !Number.isFinite(lon)) return
+    const circle = getWindow()
+        .L.circle([lat, lon], intoPage({ radius: diameter / 2, color, fillOpacity: 0.15 }))
+        .addTo(getMap())
+    circle.bringToBack()
+    layers["activeObjects"].push(circle)
+}
+
+function renderNodeDiameters(node, color) {
+    for (const key of ["diameter", "diameter_crown"]) {
+        if (typeof node.tags?.[key] === "string") {
+            renderDiameterTag(node.lat, node.lon, node.tags[key], key, color)
+        }
+    }
+}
+
+function makeDiameterValue(row, valueCell, key, isVersionPage) {
+    const diameter = parseDiameter(valueCell.textContent, key)
+    if (diameter === null) {
+        valueCell.classList.add("fixme-tag")
+        valueCell.querySelectorAll("a").forEach(a => a.classList.add("fixme-tag"))
+        valueCell.title = t("objectPage.invalidDiameter")
+        return
+    }
+    if (!isVersionPage) return
+    const coords = row.parentElement.parentElement.parentElement.parentElement.querySelector("span.latitude")
+    if (!coords || !coords.nextElementSibling) return
+    const lat = Number(coords.textContent.replace(",", "."))
+    const lon = Number(coords.nextElementSibling.textContent.replace(",", "."))
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+    function render() {
+        cleanObjectsByKey("activeObjects")
+        const color = key === "natural" ? "#00a050" : c("#ff00e3")
+        renderDiameterTag(lat, lon, valueCell.textContent, key, color)
+    }
+    const match = location.pathname.match(/node\/(\d+)\/history\/(\d+)\/?$/)
+    if (match || document.querySelector(".browse-tag-list") === row.parentElement.parentElement) render()
+    row.onmouseenter = render
 }
 
 const speciesPagesUrl = "https://ivanbranco.github.io/tree-osm-qa/species/"
@@ -23136,6 +23190,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             if (targetVersion.visible === false) {
                 if (prevVersion.visible !== false) {
                     showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"))
+                    renderNodeDiameters(prevVersion, c("#0022ff"))
                     const direction =
                         prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                     if (direction) {
@@ -23144,6 +23199,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 }
             } else {
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23185,6 +23241,8 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 )
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), false)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23198,6 +23256,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             } else if (targetVersion.visible === false) {
                 panTo(prevVersion.lat.toString(), prevVersion.lon.toString(), 18, false)
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23239,6 +23298,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                     panTo(targetVersion.lat.toString(), targetVersion.lon.toString(), 18, false)
                 }
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), true)
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
