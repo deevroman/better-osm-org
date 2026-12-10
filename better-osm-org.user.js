@@ -11643,7 +11643,7 @@ async function setupClickableMap() {
         intoPageWithFun(() => {
             skipClick =
                 document.querySelector("#map-context-menu")?.checkVisibility() ||
-                document.querySelector(".dropdown-menu.show") ||
+                document.querySelector("header .dropdown-menu.show") !== null ||
                 window.getSelection().type === "Range"
         }),
     )
