@@ -435,6 +435,7 @@ _translations["en"] = {
         taginfoTag: "Taginfo: tag",
         tagHistoryNotFound: "Tag not found in available history",
         minLevelExceedsLevels: "building:min_level exceeds building:levels",
+        invalidDiameter: "diameter must be a positive number with a supported unit (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals conflicts with crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled conflicts with crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked conflicts with crossing:markings",

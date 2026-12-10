@@ -442,6 +442,7 @@ _translations["ru"] = {
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не найден в доступной истории",
         minLevelExceedsLevels: "building:min_level больше building:levels",
+        invalidDiameter: "диаметр должен быть положительным числом с поддерживаемой единицей (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals противоречит crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled противоречит crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked противоречит указанной разметке crossing:markings",

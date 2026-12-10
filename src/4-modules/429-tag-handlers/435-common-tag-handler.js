@@ -24,6 +24,8 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         void makeSpeciesValue(valueCell)
     } else if (isVersionPage && (key === "direction" || key === "camera:direction" || key === "light:direction")) {
         makeDirectionValue(row, valueCell)
+    } else if (objType === "node" && (key === "diameter" || key === "diameter_crown")) {
+        makeDiameterValue(row, valueCell, key, isVersionPage)
     } else if (key === "roof:direction") {
         makeRoofDirectionValue(valueCell, row, isVersionPage)
     } else if (key === "roof:orientation") {
