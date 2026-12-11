@@ -36,7 +36,7 @@ function makeLinksInVersionTagClickable(row, objType) {
 function showTagContextMenu(e, key, value) {
     const match = location.pathname.match(/^\/(node|way|relation)\/(\d+)(?:\/history(?:\/\d+)?)?\/?$/)
     if (!match) return
-    if (e.target.closest("a[href]")) return
+    if (e.target.closest("a[href]") || window.getSelection()?.toString()) return
     e.preventDefault()
     document.querySelectorAll(".betterOsmContextMenu").forEach(menu => menu.remove())
     const menu = makeContextMenuElem(e)
