@@ -48,11 +48,16 @@ function showTagContextMenu(e, key, value) {
     }
     const query = `[out:json][timeout:25];\nnwr[${JSON.stringify(key)}=${JSON.stringify(value)}]({{bbox}});\nout center;`
     const [lat, lon, zoom] = getCurrentXYZ()
-    const links = [
-        [t("objectPage.taginfoKey"), `https://taginfo.openstreetmap.org/keys/${encodeURIComponent(key)}`],
-        [t("objectPage.taginfoTag"), `https://taginfo.openstreetmap.org/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
-        ["Overpass Turbo", `https://overpass-turbo.eu/?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`],
-    ]
+    const taginfoOrigin = isOHMServer() ? OHM_TAGINFO_ORIGIN : location.origin === prod_server.origin ? OSM_TAGINFO_ORIGIN : null
+    const overpassInstance = isOHMServer() ? OHM_OVERPASS_INSTANCE : isOGFServer() ? OGF_OVERPASS_INSTANCE : MAIN_OVERPASS_INSTANCE
+    const links = []
+    if (taginfoOrigin) {
+        links.push(
+            [t("objectPage.taginfoKey"), `${taginfoOrigin}/keys/${encodeURIComponent(key)}`],
+            [t("objectPage.taginfoTag"), `${taginfoOrigin}/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
+        )
+    }
+    links.push(["Overpass Turbo", `${overpassInstance.url}?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`])
     for (const [label, href] of links) {
         const item = document.createElement("div")
         const link = document.createElement("a")
@@ -75,7 +80,7 @@ function showTagContextMenu(e, key, value) {
     }
     bboxItem.appendChild(bboxLink)
     menu.appendChild(bboxItem)
-    if (key.toLowerCase() === "species") {
+    if (location.origin === prod_server.origin && key.toLowerCase() === "species") {
         void getSpeciesPages()
             .then(pages => {
                 if (!pages || !menu.isConnected) return

@@ -3948,6 +3948,9 @@ const local_server = {
 
 const osm_forum_origin = "https://community.openstreetmap.org"
 
+const OSM_TAGINFO_ORIGIN = "https://taginfo.openstreetmap.org"
+const OHM_TAGINFO_ORIGIN = "https://taginfo.openhistoricalmap.org"
+
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
     else if (location.origin === dev_server.origin) return dev_server
@@ -17666,11 +17669,16 @@ function showTagContextMenu(e, key, value) {
     }
     const query = `[out:json][timeout:25];\nnwr[${JSON.stringify(key)}=${JSON.stringify(value)}]({{bbox}});\nout center;`
     const [lat, lon, zoom] = getCurrentXYZ()
-    const links = [
-        [t("objectPage.taginfoKey"), `https://taginfo.openstreetmap.org/keys/${encodeURIComponent(key)}`],
-        [t("objectPage.taginfoTag"), `https://taginfo.openstreetmap.org/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
-        ["Overpass Turbo", `https://overpass-turbo.eu/?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`],
-    ]
+    const taginfoOrigin = isOHMServer() ? OHM_TAGINFO_ORIGIN : location.origin === prod_server.origin ? OSM_TAGINFO_ORIGIN : null
+    const overpassInstance = isOHMServer() ? OHM_OVERPASS_INSTANCE : isOGFServer() ? OGF_OVERPASS_INSTANCE : MAIN_OVERPASS_INSTANCE
+    const links = []
+    if (taginfoOrigin) {
+        links.push(
+            [t("objectPage.taginfoKey"), `${taginfoOrigin}/keys/${encodeURIComponent(key)}`],
+            [t("objectPage.taginfoTag"), `${taginfoOrigin}/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
+        )
+    }
+    links.push(["Overpass Turbo", `${overpassInstance.url}?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`])
     for (const [label, href] of links) {
         const item = document.createElement("div")
         const link = document.createElement("a")
@@ -17693,7 +17701,7 @@ function showTagContextMenu(e, key, value) {
     }
     bboxItem.appendChild(bboxLink)
     menu.appendChild(bboxItem)
-    if (key.toLowerCase() === "species") {
+    if (location.origin === prod_server.origin && key.toLowerCase() === "species") {
         void getSpeciesPages()
             .then(pages => {
                 if (!pages || !menu.isConnected) return
@@ -38071,7 +38079,7 @@ async function saveCurrentRegionalInstance(value, name) {
 }
 
 function addRegionalTaginfoSelector() {
-    if (location.origin !== "https://taginfo.openstreetmap.org") {
+    if (location.origin !== OSM_TAGINFO_ORIGIN) {
         const instance_select = document.querySelector("#instance_select")
         if (!instance_select) {
             return
@@ -38080,7 +38088,7 @@ function addRegionalTaginfoSelector() {
             void saveCurrentRegionalInstance(instance_select.value, instance_select.selectedOptions[0].textContent)
         }
         if (!document.querySelector(".global-taginfo-link")) {
-            const globalHref = "https://taginfo.openstreetmap.org/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
+            const globalHref = OSM_TAGINFO_ORIGIN + "/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
             const tools = document.querySelector("#tools ul")
             if (tools) {
                 const li = document.createElement("li")
@@ -38746,7 +38754,7 @@ function _main() {
         return
     }
     makeCommandsMenu()
-    if (location.origin === "https://taginfo.openstreetmap.org" || location.origin === "https://taginfo.geofabrik.de") {
+    if (location.origin === OSM_TAGINFO_ORIGIN || location.origin === "https://taginfo.geofabrik.de") {
         new MutationObserver(
             (function fn() {
                 queueMicrotask(setupTaginfo)
