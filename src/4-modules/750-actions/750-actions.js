@@ -1204,6 +1204,10 @@ function actionCloseUi() {
 function actionClearActiveObjectsAndContextMenus() {
     cleanObjectsByKey("activeObjects")
     document.querySelectorAll(".betterOsmContextMenu").forEach(i => i.remove())
+    const contextMenu = document.getElementById("map-context-menu")
+    if (contextMenu && !contextMenu.classList.contains("d-none")) {
+        contextMenu.classList.add("d-none")
+    }
 }
 
 function actionGoToUserLocation() {

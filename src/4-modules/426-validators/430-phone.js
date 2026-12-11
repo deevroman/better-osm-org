@@ -4,10 +4,25 @@ function makePhoneValue(valueCell, key) {
             valueCell.title = t("objectPage.phoneMustStartPlus")
             valueCell.classList.add("fixme-tag")
             valueCell.querySelectorAll("a").forEach(i => i.classList.add("fixme-tag"))
-        } else if (!valueCell.textContent.split(";").every(i => libphonenumber.isPossiblePhoneNumber(i.trim()))) {
-            valueCell.title = t("objectPage.invalidPhone", { value: valueCell.textContent })
-            valueCell.classList.add("warn-tag")
-            valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+        } else {
+            const errorKeys = {
+                TOO_SHORT: "objectPage.phoneTooShort",
+                TOO_LONG: "objectPage.phoneTooLong",
+                INVALID_LENGTH: "objectPage.phoneInvalidLength",
+            }
+            const errors = valueCell.textContent
+                .split(";")
+                .map(value => {
+                    value = value.trim()
+                    const error = libphonenumber.validatePhoneNumberLength(value)
+                    return error ? t(errorKeys[error] ?? "objectPage.invalidPhone", { value }) : null
+                })
+                .filter(Boolean)
+            if (errors.length) {
+                valueCell.title = errors.join("\n")
+                valueCell.classList.add("warn-tag")
+                valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+            }
         }
     } catch (e) {
         console.error(e)

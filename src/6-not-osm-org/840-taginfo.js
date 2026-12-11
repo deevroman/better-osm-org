@@ -13,7 +13,7 @@ async function saveCurrentRegionalInstance(value, name) {
 }
 
 function addRegionalTaginfoSelector() {
-    if (location.origin !== "https://taginfo.openstreetmap.org") {
+    if (location.origin !== OSM_TAGINFO_ORIGIN) {
         const instance_select = document.querySelector("#instance_select")
         if (!instance_select) {
             return
@@ -22,7 +22,7 @@ function addRegionalTaginfoSelector() {
             void saveCurrentRegionalInstance(instance_select.value, instance_select.selectedOptions[0].textContent)
         }
         if (!document.querySelector(".global-taginfo-link")) {
-            const globalHref = "https://taginfo.openstreetmap.org/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
+            const globalHref = OSM_TAGINFO_ORIGIN + "/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
             const tools = document.querySelector("#tools ul")
             if (tools) {
                 const li = document.createElement("li")

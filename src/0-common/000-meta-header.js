@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Better osm.org
 // @name:ru         Better osm.org
-// @version         1.8.5
+// @version         1.8.6
 // @changelog       v1.8.5: try to search OSM profile for forum user card, right-click menu for tags,
 // @changelog       v1.8.3: support fotoshi=* tags, add lat/lon into opening_hours link
 // @changelog       v1.8.0: use red color for Overpass search results, fix sidebar jumps
