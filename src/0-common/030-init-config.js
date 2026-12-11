@@ -1095,10 +1095,6 @@ const configOptions = {
                     } catch (e) {
                         settingNode.dataset.atticData = "false"
                         setAtticStatus(`Attic data: not available. ${e.message || e}`, "red")
-                        if (e === "HTTP 504" || e === "HTTP 429") {
-                            checkButton.disabled = false
-                            return
-                        }
                     }
                     setStatus("checking simple query...")
                     try {
@@ -1114,6 +1110,7 @@ const configOptions = {
                         if (JSON.parse(res.responseText).elements[0]?.id !== 1) {
                             throw `response without info about node/1`
                         }
+                        settingNode.dataset.statusChecked = "true"
                         setStatus("Simple queries works", "green")
                     } catch (e) {
                         settingNode.dataset.atticData = "false"
