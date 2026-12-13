@@ -104,6 +104,7 @@
 // @connect      overpass-api.openhistoricalmap.org
 // @connect      overpass.opengeofiction.net
 // @connect      overpass-api.de
+// @connect      nspd.gov.ru
 // @connect      api.fairwaymapper.com
 // @connect      www.hdyc.neis-one.org
 // @connect      hdyc.neis-one.org
@@ -225,6 +226,13 @@ const currentLocale = Object.entries(localeMap).find(([, locales]) => locales.in
 const _translations = /** @type {Record<Langs, Translations>} */ {}
 
 _translations["en"] = {
+    cadastralAddress: {
+        loading: "Loading address from EGRN…",
+        notFound: "No address found in EGRN at this location.",
+        error: "Could not load EGRN data. Open NSPD to check the connection or accept its certificate, then try again.",
+        partial: "Some EGRN layers could not be loaded.",
+        source: "EGRN (NSPD)",
+    },
     init: {
         disableBetterOsmOrg: "Disable better-osm-org",
         scriptVersion: "Script version: ",
@@ -1206,6 +1214,13 @@ _translations["tr"] = {
 }
 
 _translations["ru"] = {
+    cadastralAddress: {
+        loading: "Загрузка адреса из ЕГРН…",
+        notFound: "По этой точке адрес в ЕГРН не найден.",
+        error: "Не удалось загрузить данные ЕГРН. Откройте НСПД, проверьте соединение или примите сертификат и повторите запрос.",
+        partial: "Не удалось загрузить некоторые слои ЕГРН.",
+        source: "ЕГРН (НСПД)",
+    },
     init: {
         disableBetterOsmOrg: "Отключите better-osm-org",
         scriptVersion: "Версия скрипта: ",
@@ -11463,6 +11478,95 @@ async function getElementsAroundNode(lat, lng) {
     throw "empty region"
 }
 
+function makeEgrnFeatureInfoUrl(lat, lng, layer) {
+    const { x, y } = toMercator(lat, lng)
+    const margin = 10
+    const params = new URLSearchParams({
+        REQUEST: "GetFeatureInfo",
+        QUERY_LAYERS: String(layer),
+        SERVICE: "WMS",
+        VERSION: "1.3.0",
+        FORMAT: "image/png",
+        STYLES: "",
+        TRANSPARENT: "true",
+        LAYERS: String(layer),
+        INFO_FORMAT: "application/json",
+        FEATURE_COUNT: "10",
+        I: "50",
+        J: "50",
+        WIDTH: "100",
+        HEIGHT: "100",
+        CRS: "EPSG:3857",
+        // BBOX: [x - margin, y - margin, x + margin, y + margin].join(","),
+        BBOX: "3377574.7753404235,8417461.789379433,3377594.7753404235,8417481.789379433",
+    })
+    return `https://nspd.gov.ru/api/aeggis/v4/${layer}/wms?${params}`
+}
+
+async function showEgrnAddress(latlng) {
+    console.log("Requesting EGRN address", latlng.lat, latlng.lng)
+    const popup = getWindow()
+        .L.popup()
+        .setLatLng(intoPage([latlng.lat, latlng.lng]))
+        .setContent(t("cadastralAddress.loading"))
+        .openOn(getMap())
+    const results = await Promise.allSettled(
+        [36049 /*, 36048*/].map(async layer => {
+            const response = await abortableXmlHttpRequest({
+                // url: makeEgrnFeatureInfoUrl(latlng.lat, latlng.lng, layer),
+                url: "https://nspd.gov.ru/api/aeggis/v4/36049/wms?REQUEST=GetFeatureInfo&QUERY_LAYERS=36049&SERVICE=WMS&VERSION=1.3.0&FORMAT=image/png&STYLES=&TRANSPARENT=true&LAYERS=36049&INFO_FORMAT=application%2Fjson&FEATURE_COUNT=10&I=50&J=50&WIDTH=100&HEIGHT=100&CRS=EPSG%3A3857&BBOX=3377574.7753404235%2C8417461.789379433%2C3377594.7753404235%2C8417481.789379433#VMxhrHfg3zIJqvrSa87Ix",
+                responseType: "json",
+                headers: {
+                    Accept: "*/*",
+                    // "Content-Type": "application/json",
+                    Referer:
+                        "https://nspd.gov.ru/map?thematic=PKK&coordinate_x=3377794.0292366496&coordinate_y=8417454.324560678&zoom=16.686083792325658&baseLayerId=235&theme_id=1&is_copy_url=true&active_layers=875815",
+                },
+                timeout: 10000,
+                signal: AbortSignal.timeout(10000),
+            })
+            if (response.status !== 200) throw new Error(`HTTP ${response.status}`)
+            const data = typeof response.response === "string" ? JSON.parse(response.response) : response.response
+            if (!Array.isArray(data?.features)) throw new Error("Invalid NSPD response")
+            return data.features
+                .map(feature => feature.properties?.options?.readable_address)
+                .filter(address => typeof address === "string" && address.trim())
+        }),
+    )
+    if (!popup.isOpen()) return
+    const addresses = [...new Set(results.flatMap(result => (result.status === "fulfilled" ? result.value : [])))]
+    const errors = results.filter(result => result.status === "rejected")
+    const content = document.createElement("div")
+    const title = document.createElement("strong")
+    title.textContent = t("cadastralAddress.source")
+    content.appendChild(title)
+    for (const address of addresses) {
+        const line = document.createElement("div")
+        line.textContent = address
+        content.appendChild(line)
+    }
+    if (!addresses.length || errors.length) {
+        const message = document.createElement("div")
+        message.textContent = t(
+            errors.length === results.length
+                ? "cadastralAddress.error"
+                : errors.length
+                  ? "cadastralAddress.partial"
+                  : "cadastralAddress.notFound",
+        )
+        content.appendChild(message)
+    }
+    if (errors.length) {
+        const link = document.createElement("a")
+        link.href = "https://nspd.gov.ru/"
+        link.target = "_blank"
+        link.rel = "noopener noreferrer"
+        link.textContent = "nspd.gov.ru"
+        content.appendChild(link)
+    }
+    popup.setContent(content.outerHTML)
+}
+
 /**
  * @param {PointerEvent} e
  * @return {Promise<void>}
@@ -11503,6 +11607,11 @@ async function mapClickHandler(e) {
         }
     }
     const { lat: lat, lng: lng } = e.latlng
+
+    if (e.originalEvent.shiftKey) {
+        await showEgrnAddress(e.latlng)
+        return
+    }
 
     /** @type {(NodeVersion|WayVersion|RelationVersion)[]} */
     const elements = await getElementsAroundNode(lat, lng)

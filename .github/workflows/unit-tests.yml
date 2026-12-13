@@ -51,6 +51,9 @@ jobs:
       - name: Test tag combinations
         run: node --test src/tests/433-tag-combinations.test.js
 
+      - name: Test cadastral address requests
+        run: node --test src/tests/280-cadastral-address.test.js
+
 #      - name: Run way geometry validator test
 #        run: node --test src/tests/110-geometry-validator.test.js
 

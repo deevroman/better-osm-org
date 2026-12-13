@@ -1,4 +1,11 @@
 _translations["en"] = {
+    cadastralAddress: {
+        loading: "Loading address from EGRN…",
+        notFound: "No address found in EGRN at this location.",
+        error: "Could not load EGRN data. Open NSPD to check the connection or accept its certificate, then try again.",
+        partial: "Some EGRN layers could not be loaded.",
+        source: "EGRN (NSPD)",
+    },
     init: {
         disableBetterOsmOrg: "Disable better-osm-org",
         scriptVersion: "Script version: ",

@@ -105,6 +105,7 @@
 // @connect      overpass-api.openhistoricalmap.org
 // @connect      overpass.opengeofiction.net
 // @connect      overpass-api.de
+// @connect      nspd.gov.ru
 // @connect      api.fairwaymapper.com
 // @connect      www.hdyc.neis-one.org
 // @connect      hdyc.neis-one.org
