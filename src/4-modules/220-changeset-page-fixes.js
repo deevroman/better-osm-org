@@ -236,16 +236,20 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
     const dislikeTitle = t("changesetPageFixes.osmchaReviewDislike")
 
     async function osmchaRequest(url, method, signal) {
-        console.debug(`osmchaRequest(${url}, ${method})`)
-        return await externalFetchRetry({
-            url: url,
-            headers: {
-                Authorization: "Token " + (await getOsmchaToken()),
-            },
-            method: method,
-            responseType: "json",
-            ...(signal ? { signal } : {}),
-        })
+        try {
+            console.time(`osmchaRequest(${url}, ${method})`)
+            return await externalFetchRetry({
+                url: url,
+                headers: {
+                    Authorization: "Token " + (await getOsmchaToken()),
+                },
+                method: method,
+                responseType: "json",
+                ...(signal ? { signal } : {}),
+            })
+        } finally {
+            console.timeEnd(`osmchaRequest(${url}, ${method})`)
+        }
     }
 
     async function uncheck(changeset_id) {
