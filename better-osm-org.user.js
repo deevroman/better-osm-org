@@ -6695,30 +6695,48 @@ async function abortableXmlHttpRequest(details) {
     if (details.signal) {
         // + GM API doesn't reject await GM.xmlHttpRequest. Workaround
         return await new Promise((resolve, reject) => {
+            const signal = details.signal
+            // sometimes better make request for cache
+            // if (signal.aborted) {
+            //     reject(new DOMException("Aborted", "AbortError"))
+            //     return
+            // }
+            let finished = false
+            const cleanup = () => {
+                finished = true
+                signal.removeEventListener("abort", onSignalAbort)
+            }
+            const onSignalAbort = () => {
+                cleanup()
+                req.abort()
+                console.log("abort", details.url)
+            }
             details.onabort = () => {
-                // https://github.com/violentmonkey/violentmonkey/issues/2474
+                cleanup()
                 console.log("abort in onabort", details.url)
                 reject(new DOMException("Aborted", "AbortError"))
             }
-            details.onerror = reject
-            details.ontimeout = reject
-            details.onload = resolve
+            details.onerror = error => {
+                cleanup()
+                reject(error)
+            }
+            details.ontimeout = error => {
+                cleanup()
+                reject(error)
+            }
+            details.onload = response => {
+                cleanup()
+                resolve(response)
+            }
             const req = GM.xmlHttpRequest(details)
-            if (details.signal?.aborted) {
-                req.abort()
-                console.log("abort", details.url)
-                reject(new DOMException("Aborted", "AbortError"))
+            if (finished) {
                 return
             }
-            details.signal?.addEventListener(
-                "abort",
-                () => {
-                    req.abort()
-                    console.log("abort", details.url)
-                    reject(new DOMException("Aborted", "AbortError"))
-                },
-                { once: true },
-            )
+            if (signal.aborted) {
+                onSignalAbort()
+            } else {
+                signal.addEventListener("abort", onSignalAbort, { once: true })
+            }
         })
     } else {
         return await GM.xmlHttpRequest(details)
@@ -9692,16 +9710,20 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
     const dislikeTitle = t("changesetPageFixes.osmchaReviewDislike")
 
     async function osmchaRequest(url, method, signal) {
-        console.debug(`osmchaRequest(${url}, ${method})`)
-        return await externalFetchRetry({
-            url: url,
-            headers: {
-                Authorization: "Token " + (await getOsmchaToken()),
-            },
-            method: method,
-            responseType: "json",
-            ...(signal ? { signal } : {}),
-        })
+        try {
+            console.time(`osmchaRequest(${url}, ${method})`)
+            return await externalFetchRetry({
+                url: url,
+                headers: {
+                    Authorization: "Token " + (await getOsmchaToken()),
+                },
+                method: method,
+                responseType: "json",
+                ...(signal ? { signal } : {}),
+            })
+        } finally {
+            console.timeEnd(`osmchaRequest(${url}, ${method})`)
+        }
     }
 
     async function uncheck(changeset_id) {
