@@ -12,7 +12,7 @@ function tryReloadSidebar() {
 function addTimebackButton(timestamp) {
     try {
         let timeSource = "note creation date"
-        const noteText = document.querySelector(".overflow-hidden")?.textContent
+        const noteText = document.querySelector("#sidebar .overflow-hidden")?.textContent
         const mapsmeDate = noteText?.match(/OSM data version: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)/)
         if (mapsmeDate) {
             timestamp = mapsmeDate[1]

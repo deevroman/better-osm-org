@@ -84,7 +84,7 @@ function addResolveNotesButton() {
             elem.title = makeUsernameTitle(info)
         })
     })
-    externalizeLinks(document.querySelectorAll(".overflow-hidden a"))
+    externalizeLinks(document.querySelectorAll("#sidebar .overflow-hidden a"))
 
     makeTimesSwitchable()
 
