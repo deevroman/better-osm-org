@@ -185,6 +185,7 @@ async function getOsmchaToken() {
 }
 
 function addOsmchaButtons(changeset_id, reactionsContainer) {
+    const pageSignal = getAbortController().signal
     // https://osmcha.org/api/v1/tags/
     const osmchaTags = [
         {
@@ -234,7 +235,7 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
     const likeTitle = t("changesetPageFixes.osmchaReviewLike")
     const dislikeTitle = t("changesetPageFixes.osmchaReviewDislike")
 
-    async function osmchaRequest(url, method) {
+    async function osmchaRequest(url, method, signal) {
         console.debug(`osmchaRequest(${url}, ${method})`)
         return await externalFetchRetry({
             url: url,
@@ -243,6 +244,7 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
             },
             method: method,
             responseType: "json",
+            ...(signal ? { signal } : {}),
         })
     }
 
@@ -324,7 +326,7 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
             // todo
             throw "Open Osmcha for get access to reactions"
         }
-        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET")
+        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET", pageSignal)
         if (res.status === 404) {
             likeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
             dislikeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
