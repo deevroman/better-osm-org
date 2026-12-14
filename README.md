@@ -17,9 +17,10 @@ Also works in Firefox for Android
 
 ### Improved history tab
 
-- Changesets filters
+- Changesets filters (by comment, author, corporate mappers)
 - Show users roles and status
 - Show first comment
+- Hiding big changesets
 
 <img src="misc/img/changesets-filter.png">
 
