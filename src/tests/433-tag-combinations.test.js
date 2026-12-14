@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import fs from "node:fs"
 import test from "node:test"
 
-const source = fs.readFileSync(new URL("../4-modules/426-validators/428-tag-combinations.js", import.meta.url), "utf8")
+const source = fs.readFileSync(new URL("../4-modules/420-validators/428-tag-combinations.js", import.meta.url), "utf8")
 const validate = new Function("t", source + "\nreturn validateTagCombinations")(key => key)
 
 function makeTag(value, title = "") {

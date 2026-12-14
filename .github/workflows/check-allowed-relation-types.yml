@@ -9,7 +9,7 @@ on:
       - master
       - dev
     paths:
-      - "../../src/4-modules/426-validators/427-relation-type.js"
+      - "../../src/4-modules/420-validators/427-relation-type.js"
       - "misc/check-allowed-relation-types.mjs"
       - ".github/workflows/check-allowed-relation-types.yml"
 
