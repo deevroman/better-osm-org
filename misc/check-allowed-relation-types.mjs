@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const targetFilePath = path.resolve(
   projectRoot,
-  "src/4-modules/426-validators/427-relation-type.js",
+  "src/4-modules/420-validators/427-relation-type.js",
 );
 
 main().catch((error) => {
