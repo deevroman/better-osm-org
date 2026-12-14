@@ -8,7 +8,7 @@ const context = vm.createContext({
     t: (key, params = {}) => `${key}${params.value === undefined ? "" : `: ${params.value}`}`,
 })
 vm.runInContext(fs.readFileSync(new URL("../../misc/assets/libphonenumber-min.js", import.meta.url), "utf8"), context)
-vm.runInContext(fs.readFileSync(new URL("../4-modules/426-validators/430-phone.js", import.meta.url), "utf8"), context)
+vm.runInContext(fs.readFileSync(new URL("../4-modules/426-validators/425-phone.js", import.meta.url), "utf8"), context)
 
 function makeCell(textContent) {
     const classes = new Set()
