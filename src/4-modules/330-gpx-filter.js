@@ -32,6 +32,11 @@ function addGPXFiltersButtons() {
                 console.log("Tracks page #" + page)
                 filters.style.cursor = "progress"
                 filters.setAttribute("disabled", true)
+                const headers = {}
+                const token = extractOauthToken()
+                if (token) {
+                    headers["Authorization"] = "Bearer " + token
+                }
                 const response = await externalFetchRetry({
                     url:
                         osm_server.url +
@@ -40,6 +45,7 @@ function addGPXFiltersButtons() {
                             bbox: [lng1, lat2, lng2, lat1].join(","),
                             page: page,
                         }),
+                    headers: headers,
                 })
                 if (response.status !== 200) {
                     alert(t("gpxFilter.downloadFailed", { error: response.responseText }))
