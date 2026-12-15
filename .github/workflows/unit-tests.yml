@@ -22,7 +22,7 @@ jobs:
           node-version: 24
 
       - name: Run arraysDiff test
-        run: node --test src/tests/410-diff-algorithm.test.js
+        run: node --test src/tests/120-diff-algorithm.test.js
 
       - name: Check userscript metadata version
         shell: bash
@@ -40,7 +40,7 @@ jobs:
         run: node --test src/tests/720-overpass-search.test.js
 
       - name: Test conditional tag validation
-        run: node --test src/tests/428-conditional-validator.test.js
+        run: node --test src/tests/433-conditional-validator.test.js
 
       - name: Test tag handling
         run: node --test src/tests/435-tag-handler.test.js
