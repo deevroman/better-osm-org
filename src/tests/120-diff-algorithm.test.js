@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const diffAlgorithmPath = path.resolve(__dirname, "../0-modules/120-diff-algorithm.js")
+const diffAlgorithmPath = path.resolve(__dirname, "../0-common/120-diff-algorithm.js")
 const diffSource = fs.readFileSync(diffAlgorithmPath, "utf8")
 
 function toBlocks(pairs) {
