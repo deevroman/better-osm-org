@@ -40,7 +40,7 @@ jobs:
         run: node --test src/tests/720-overpass-search.test.js
 
       - name: Test conditional tag validation
-        run: node --test src/tests/433-conditional-validator.test.js
+        run: node --test src/tests/423-conditional-validator.test.js
 
       - name: Test tag handling
         run: node --test src/tests/435-tag-handler.test.js
