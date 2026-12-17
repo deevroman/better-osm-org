@@ -9141,7 +9141,7 @@ const restrictionColors = {
 }
 
 const restrictionsImagesPrefix =
-    "https://raw.githubusercontent.com/deevroman/better-osm-org/ad552f9f3a3d7a11a1448686fc0ccc164905bf62/misc/assets/icons/restrictions/"
+    "https://raw.githubusercontent.com/deevroman/better-osm-org/b2ec1e9d712cb6d96a90fb7a299c199d1aa772ac/misc/assets/icons/restrictions/"
 // prettier-ignore
 const restrictionsSignImages = {
     no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a.svg",
