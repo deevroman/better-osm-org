@@ -117,10 +117,10 @@ const restrictionsImagesPrefix =
     "https://raw.githubusercontent.com/deevroman/better-osm-org/b2ec1e9d712cb6d96a90fb7a299c199d1aa772ac/misc/assets/icons/restrictions/"
 // prettier-ignore
 const restrictionsSignImages = {
-    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a.svg",
-    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b.svg",
+    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a_better.svg",
+    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b_better.svg",
     no_straight_on:     restrictionsImagesPrefix + "MUTCD_R3-27.svg",
-    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c.svg",
+    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c_better.svg",
     only_right_turn:    restrictionsImagesPrefix + "France_road_sign_B21c1.svg",
     only_left_turn:     restrictionsImagesPrefix + "France_road_sign_B21c2.svg",
     only_straight_on:   restrictionsImagesPrefix + "France_road_sign_B21b.svg",
