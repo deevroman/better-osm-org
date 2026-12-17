@@ -212,6 +212,9 @@ const local_server = {
 
 const osm_forum_origin = "https://community.openstreetmap.org"
 
+const OSM_TAGINFO_ORIGIN = "https://taginfo.openstreetmap.org"
+const OHM_TAGINFO_ORIGIN = "https://taginfo.openhistoricalmap.org"
+
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
     else if (location.origin === dev_server.origin) return dev_server

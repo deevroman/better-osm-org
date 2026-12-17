@@ -116,7 +116,7 @@ _translations["fr"] = {
         downloadAllVersions: "Télécharger toutes les versions",
         toggleCompactTagsDiff: "Basculer entre le diff complet et compact des tags.\nVous pouvez aussi utiliser la touche T.",
         hidePreviousValue: "Cliquer pour masquer la valeur précédente",
-        tagsCount: ({ count }) => `${count} balise${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} balise", other: "{count} balises" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ La ligne a été inversée",
@@ -244,7 +244,7 @@ _translations["fr"] = {
     },
     userProfile: {
         allEditors: "Tous les éditeurs",
-        editorContributions: ({ editor, count }) => `${editor} (${count} modification${count === 1 ? "" : "s"})`,
+        editorContributions: { one: "{editor} ({count} modification)", other: "{editor} ({count} modifications)" },
         osmcha: " [OSMCha] ",
         usernames: "Noms d'utilisateur : ",
         findingBlocks: " Recherche des blocages... ",
@@ -466,6 +466,9 @@ _translations["fr"] = {
         photoBy: "Photo par {author}",
         observedBy: "Observé par {user}",
         invalidPhone: "{value} numéro de téléphone invalide selon libphonenumber.js",
+        phoneTooShort: "{value} : pas assez de chiffres dans le numéro de téléphone",
+        phoneTooLong: "{value} : trop de chiffres dans le numéro de téléphone",
+        phoneInvalidLength: "{value} : longueur du numéro de téléphone invalide",
         invalidEmail: "{value} e-mail invalide",
         typeOnlyForRelations: "type=* uniquement pour les relations",
         suspiciousRelationType: "type={value} est utilisé moins de 50 fois. C'est probablement une erreur.",

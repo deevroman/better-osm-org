@@ -2,7 +2,7 @@
 
 Userscript adding several improvements for experienced osm.org users
 
-1. Install [Violentmonkey](https://violentmonkey.github.io/) (FOSS) or [Tampermonkey](https://www.tampermonkey.net) (proprietary)
+1. Install [Violentmonkey](https://violentmonkey.github.io/get-it/) (FOSS) or [Tampermonkey](https://www.tampermonkey.net) (proprietary)
 2. [Install](https://raw.githubusercontent.com/deevroman/better-osm-org/master/better-osm-org.user.js) script
 
 Also works in Firefox for Android
@@ -17,9 +17,10 @@ Also works in Firefox for Android
 
 ### Improved history tab
 
-- Changesets filters
+- Changesets filters (by comment, author, corporate mappers)
 - Show users roles and status
 - Show first comment
+- Hiding big changesets
 
 <img src="misc/img/changesets-filter.png">
 
@@ -237,4 +238,4 @@ Maybe
 - [Wikimedia Commons](https://wiki.openstreetmap.org/wiki/Relation:restriction#Road_signs) — source for road signs SVGs
 - ...
 
-p.s. External libraries are hosted in fork repositories (if possible) controlled by me, and imported with [Subresource Integrity](https://www.tampermonkey.net/documentation.php#api:Subresource_Integrity)
+p.s. External libraries are hosted in fork repositories controlled by me, and imported with [Subresource Integrity](https://www.tampermonkey.net/documentation.php#api:Subresource_Integrity)

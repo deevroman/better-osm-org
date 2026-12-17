@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Better osm.org
 // @name:ru         Better osm.org
-// @version         1.8.5
+// @version         1.8.6
 // @changelog       v1.8.5: try to search OSM profile for forum user card, right-click menu for tags,
 // @changelog       v1.8.3: support fotoshi=* tags, add lat/lon into opening_hours link
 // @changelog       v1.8.0: use red color for Overpass search results, fix sidebar jumps
@@ -219,7 +219,8 @@ const localeMap = {
 /** @type {Langs} */
 const currentLocale = Object.entries(localeMap).find(([, locales]) => locales.includes(navigator.language))?.[0] ?? "en"
 
-/** @typedef {string | ((params: Object) => string)} Translation */
+/** @typedef {{other: string, zero?: string, one?: string, two?: string, few?: string, many?: string}} PluralTranslation */
+/** @typedef {string | PluralTranslation | ((params: Object) => string)} Translation */
 /** @typedef {Record<string, Record<string, Translation>>} Translations */
 const _translations = /** @type {Record<Langs, Translations>} */ {}
 
@@ -339,7 +340,7 @@ _translations["en"] = {
         downloadAllVersions: "Download all versions",
         toggleCompactTagsDiff: "Toggle between full and compact tags diff.\nYou can also use the T key.",
         hidePreviousValue: "Click for hide previous value",
-        tagsCount: ({ count }) => `${count} tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} tag", other: "{count} tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ The line has been reversed",
@@ -466,7 +467,7 @@ _translations["en"] = {
     },
     userProfile: {
         allEditors: "All editors",
-        editorContributions: ({ editor, count }) => ` ${editor} (${count} contribution${count === 1 ? "" : "s"})`,
+        editorContributions: { one: " {editor} ({count} contribution)", other: " {editor} ({count} contributions)" },
         osmcha: " [OSMCha] ",
         usernames: "Usernames: ",
         findingBlocks: " Finding blocks... ",
@@ -660,6 +661,7 @@ _translations["en"] = {
         taginfoTag: "Taginfo: tag",
         tagHistoryNotFound: "Tag not found in available history",
         minLevelExceedsLevels: "building:min_level exceeds building:levels",
+        invalidDiameter: "diameter must be a positive number with a supported unit (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals conflicts with crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled conflicts with crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked conflicts with crossing:markings",
@@ -684,6 +686,9 @@ _translations["en"] = {
         photoBy: "Photo by {author}",
         observedBy: "Observed by {user}",
         invalidPhone: "{value} invalid phone according to libphonenumber.js",
+        phoneTooShort: "{value}: not enough digits in the phone number",
+        phoneTooLong: "{value}: too many digits in the phone number",
+        phoneInvalidLength: "{value}: phone number has an invalid length",
         invalidEmail: "{value} invalid email",
         typeOnlyForRelations: "type=* only for relations",
         suspiciousRelationType: "type={value} used < 50 times. This is probably a mistake.",
@@ -824,7 +829,7 @@ _translations["tr"] = {
         downloadAllVersions: "Tüm sürümleri indir",
         toggleCompactTagsDiff: "Tam ve kompakt etiket farkı arasında geçiş yap.\nT tuşunu da kullanabilirsiniz.",
         hidePreviousValue: "Önceki değeri gizlemek için tıklayın",
-        tagsCount: ({ count }) => `${count} etiket`,
+        tagsCount: { other: "{count} etiket" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Çizgi ters çevrilmiş",
@@ -952,7 +957,7 @@ _translations["tr"] = {
     },
     userProfile: {
         allEditors: "Tüm düzenleyiciler",
-        editorContributions: ({ editor, count }) => `${editor} (${count} katkı)`,
+        editorContributions: { other: "{editor} ({count} katkı)" },
         osmcha: " [OSMCha] ",
         usernames: "Kullanıcı adları: ",
         findingBlocks: " Engellemeler aranıyor... ",
@@ -1173,6 +1178,9 @@ _translations["tr"] = {
         photoBy: "Fotoğraf: {author}",
         observedBy: "Gözlemleyen: {user}",
         invalidPhone: "{value} libphonenumber.js'e göre geçersiz telefon numarası",
+        phoneTooShort: "{value}: telefon numarasında yeterli rakam yok",
+        phoneTooLong: "{value}: telefon numarasında çok fazla rakam var",
+        phoneInvalidLength: "{value}: telefon numarasının uzunluğu geçersiz",
         invalidEmail: "{value} geçersiz e-posta",
         typeOnlyForRelations: "type=* yalnızca ilişkiler için kullanılır",
         suspiciousRelationType: "type={value} < 50 kez kullanılmış. Bu muhtemelen bir hata.",
@@ -1313,15 +1321,7 @@ _translations["ru"] = {
         downloadAllVersions: "Скачать все версии",
         toggleCompactTagsDiff: "Переключить между полным и компактным diff тегов.\nТакже можно использовать клавишу T.",
         hidePreviousValue: "Нажмите, чтобы скрыть предыдущее значение",
-        tagsCount: ({ count }) => {
-            if (count === 1) {
-                return `${count} тег`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${count} тега`
-            }
-            return `${count} тегов`
-        },
+        tagsCount: { one: "{count} тег", few: "{count} тега", many: "{count} тегов", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: " ⓘ Линию перевернули",
@@ -1449,14 +1449,11 @@ _translations["ru"] = {
     },
     userProfile: {
         allEditors: "Все редакторы",
-        editorContributions: ({ editor, count }) => {
-            if (count === 1) {
-                return `${editor} (1 правка)`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${editor} (${count} правок)`
-            }
-            return `${editor} (${count} правка)`
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
         },
         osmcha: " [OSMCha] ",
         usernames: "Имена пользователей: ",
@@ -1652,6 +1649,7 @@ _translations["ru"] = {
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не найден в доступной истории",
         minLevelExceedsLevels: "building:min_level больше building:levels",
+        invalidDiameter: "диаметр должен быть положительным числом с поддерживаемой единицей (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals противоречит crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled противоречит crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked противоречит указанной разметке crossing:markings",
@@ -1676,6 +1674,9 @@ _translations["ru"] = {
         photoBy: "Фото: {author}",
         observedBy: "Наблюдал: {user}",
         invalidPhone: "{value} некорректный номер телефона по мнению libphonenumber.js",
+        phoneTooShort: "{value}: недостаточно цифр в номере телефона",
+        phoneTooLong: "{value}: слишком много цифр в номере телефона",
+        phoneInvalidLength: "{value}: недопустимая длина номера телефона",
         invalidEmail: "{value} некорректный email",
         typeOnlyForRelations: "type=* используется только для отношений",
         suspiciousRelationType: "type={value} используется в базе меньше 50 раз. Скорее всего, это ошибка.",
@@ -1817,7 +1818,7 @@ _translations["de"] = {
         downloadAllVersions: "Alle Versionen herunterladen",
         toggleCompactTagsDiff: "Zwischen vollständigem und kompaktem Tag-Diff umschalten.\nDu kannst auch die Taste T verwenden.",
         hidePreviousValue: "Klicken, um den vorherigen Wert auszublenden",
-        tagsCount: ({ count }) => `${count} Tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} Tag", other: "{count} Tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Die Linie wurde umgedreht",
@@ -1945,7 +1946,7 @@ _translations["de"] = {
     },
     userProfile: {
         allEditors: "Alle Editoren",
-        editorContributions: ({ editor, count }) => `${editor} (${count} Bearbeitung${count === 1 ? "" : "en"})`,
+        editorContributions: { one: "{editor} ({count} Bearbeitung)", other: "{editor} ({count} Bearbeitungen)" },
         osmcha: " [OSMCha] ",
         usernames: "Benutzernamen: ",
         findingBlocks: " Sperren werden gesucht... ",
@@ -2167,6 +2168,9 @@ _translations["de"] = {
         photoBy: "Foto von {author}",
         observedBy: "Beobachtet von {user}",
         invalidPhone: "{value} ist laut libphonenumber.js keine gültige Telefonnummer",
+        phoneTooShort: "{value}: zu wenige Ziffern in der Telefonnummer",
+        phoneTooLong: "{value}: zu viele Ziffern in der Telefonnummer",
+        phoneInvalidLength: "{value}: Telefonnummer hat eine ungültige Länge",
         invalidEmail: "{value} ist keine gültige E-Mail-Adresse",
         typeOnlyForRelations: "type=* nur für Relationen",
         suspiciousRelationType: "type={value} wird seltener als 50 Mal verwendet. Das ist wahrscheinlich ein Fehler.",
@@ -2309,7 +2313,7 @@ _translations["fr"] = {
         downloadAllVersions: "Télécharger toutes les versions",
         toggleCompactTagsDiff: "Basculer entre le diff complet et compact des tags.\nVous pouvez aussi utiliser la touche T.",
         hidePreviousValue: "Cliquer pour masquer la valeur précédente",
-        tagsCount: ({ count }) => `${count} balise${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} balise", other: "{count} balises" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ La ligne a été inversée",
@@ -2437,7 +2441,7 @@ _translations["fr"] = {
     },
     userProfile: {
         allEditors: "Tous les éditeurs",
-        editorContributions: ({ editor, count }) => `${editor} (${count} modification${count === 1 ? "" : "s"})`,
+        editorContributions: { one: "{editor} ({count} modification)", other: "{editor} ({count} modifications)" },
         osmcha: " [OSMCha] ",
         usernames: "Noms d'utilisateur : ",
         findingBlocks: " Recherche des blocages... ",
@@ -2659,6 +2663,9 @@ _translations["fr"] = {
         photoBy: "Photo par {author}",
         observedBy: "Observé par {user}",
         invalidPhone: "{value} numéro de téléphone invalide selon libphonenumber.js",
+        phoneTooShort: "{value} : pas assez de chiffres dans le numéro de téléphone",
+        phoneTooLong: "{value} : trop de chiffres dans le numéro de téléphone",
+        phoneInvalidLength: "{value} : longueur du numéro de téléphone invalide",
         invalidEmail: "{value} e-mail invalide",
         typeOnlyForRelations: "type=* uniquement pour les relations",
         suspiciousRelationType: "type={value} est utilisé moins de 50 fois. C'est probablement une erreur.",
@@ -2797,8 +2804,7 @@ _translations["hr"] = {
         downloadAllVersions: "Preuzmi sve verzije",
         toggleCompactTagsDiff: "Prebaci između punog i sažetog diffa oznaka.\nMožete koristiti i tipku T.",
         hidePreviousValue: "Kliknite za skrivanje prethodne vrijednosti",
-        tagsCount: ({ count }) =>
-            `${count} oznak${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"}`,
+        tagsCount: { one: "{count} oznaka", few: "{count} oznake", other: "{count} oznaka" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Linija je obrnuta",
@@ -2925,8 +2931,7 @@ _translations["hr"] = {
     },
     userProfile: {
         allEditors: "Svi editori",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} izmjen${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"})`,
+        editorContributions: { one: "{editor} ({count} izmjena)", few: "{editor} ({count} izmjene)", other: "{editor} ({count} izmjena)" },
         osmcha: " [OSMCha] ",
         usernames: "Korisnička imena: ",
         findingBlocks: " Traženje blokada... ",
@@ -3146,6 +3151,9 @@ _translations["hr"] = {
         photoBy: "Fotografija: {author}",
         observedBy: "Promatrao: {user}",
         invalidPhone: "{value} nije valjan broj telefona prema libphonenumber.js",
+        phoneTooShort: "{value}: premalo znamenki u broju telefona",
+        phoneTooLong: "{value}: previše znamenki u broju telefona",
+        phoneInvalidLength: "{value}: nevaljana duljina broja telefona",
         invalidEmail: "{value} nije valjana e-mail adresa",
         typeOnlyForRelations: "type=* samo za relacije",
         suspiciousRelationType: "type={value} koristi se manje od 50 puta. To je vjerojatno greška.",
@@ -3285,8 +3293,7 @@ _translations["uk"] = {
         downloadAllVersions: "Завантажити всі версії",
         toggleCompactTagsDiff: "Перемикати між повним і компактним diff тегів.\nТакож можна використати клавішу T.",
         hidePreviousValue: "Натисніть, щоб приховати попереднє значення",
-        tagsCount: ({ count }) =>
-            `${count} тег${count % 10 === 1 && count % 100 !== 11 ? "" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "и" : "ів"}`,
+        tagsCount: { one: "{count} тег", few: "{count} теги", many: "{count} тегів", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Лінію було розвернуто",
@@ -3414,8 +3421,12 @@ _translations["uk"] = {
     },
     userProfile: {
         allEditors: "Усі редактори",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} прав${count % 10 === 1 && count % 100 !== 11 ? "ка" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "ки" : "ок"})`,
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
+        },
         osmcha: " [OSMCha] ",
         usernames: "Імена користувачів: ",
         findingBlocks: " Шукаємо блокування... ",
@@ -3634,6 +3645,9 @@ _translations["uk"] = {
         photoBy: "Фото: {author}",
         observedBy: "Спостерігав: {user}",
         invalidPhone: "{value} некоректний номер телефону за версією libphonenumber.js",
+        phoneTooShort: "{value}: недостатньо цифр у номері телефону",
+        phoneTooLong: "{value}: забагато цифр у номері телефону",
+        phoneInvalidLength: "{value}: неприпустима довжина номера телефону",
         invalidEmail: "{value} некоректний email",
         typeOnlyForRelations: "type=* використовується лише для відношень",
         suspiciousRelationType: "type={value} використовується менше 50 разів. Найімовірніше, це помилка.",
@@ -3680,9 +3694,20 @@ if (Object.keys(flattenTranslations).length !== Object.keys(flattenTranslationsE
 /**
  * @param {Translation} translation
  * @param {Object|null} params
+ * @param {Langs} locale
  * @return {string}
  */
-function formatTranslation(translation, params = null) {
+function formatTranslation(translation, params = null, locale = currentLocale) {
+    if (translation && typeof translation === "object") {
+        if (typeof translation.other !== "string") {
+            throw new TypeError("Plural translations require an other form")
+        }
+        if (typeof params?.count !== "number" || !Number.isFinite(params.count)) {
+            throw new TypeError("Plural translations require a finite numeric count")
+        }
+        const category = new Intl.PluralRules(locale).select(params.count)
+        translation = translation[category] ?? translation.other
+    }
     if (typeof translation === "string") {
         if (params === null) {
             return translation
@@ -3702,7 +3727,9 @@ function formatTranslation(translation, params = null) {
  * @return {string}
  */
 function t(key, params = null) {
-    return formatTranslation(flattenTranslations[key] ?? flattenTranslationsEn[key] ?? key, params)
+    const translation = flattenTranslations[key]
+    if (translation != null) return formatTranslation(translation, params, currentLocale)
+    return formatTranslation(flattenTranslationsEn[key] ?? key, params, "en")
 }
 
 //</editor-fold>
@@ -3920,6 +3947,9 @@ const local_server = {
 }
 
 const osm_forum_origin = "https://community.openstreetmap.org"
+
+const OSM_TAGINFO_ORIGIN = "https://taginfo.openstreetmap.org"
+const OHM_TAGINFO_ORIGIN = "https://taginfo.openhistoricalmap.org"
 
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
@@ -5557,10 +5587,6 @@ const configOptions = {
                     } catch (e) {
                         settingNode.dataset.atticData = "false"
                         setAtticStatus(`Attic data: not available. ${e.message || e}`, "red")
-                        if (e === "HTTP 504" || e === "HTTP 429") {
-                            checkButton.disabled = false
-                            return
-                        }
                     }
                     setStatus("checking simple query...")
                     try {
@@ -5576,6 +5602,7 @@ const configOptions = {
                         if (JSON.parse(res.responseText).elements[0]?.id !== 1) {
                             throw `response without info about node/1`
                         }
+                        settingNode.dataset.statusChecked = "true"
                         setStatus("Simple queries works", "green")
                     } catch (e) {
                         settingNode.dataset.atticData = "false"
@@ -6668,30 +6695,48 @@ async function abortableXmlHttpRequest(details) {
     if (details.signal) {
         // + GM API doesn't reject await GM.xmlHttpRequest. Workaround
         return await new Promise((resolve, reject) => {
+            const signal = details.signal
+            // sometimes better make request for cache
+            // if (signal.aborted) {
+            //     reject(new DOMException("Aborted", "AbortError"))
+            //     return
+            // }
+            let finished = false
+            const cleanup = () => {
+                finished = true
+                signal.removeEventListener("abort", onSignalAbort)
+            }
+            const onSignalAbort = () => {
+                cleanup()
+                req.abort()
+                console.log("abort", details.url)
+            }
             details.onabort = () => {
-                // https://github.com/violentmonkey/violentmonkey/issues/2474
+                cleanup()
                 console.log("abort in onabort", details.url)
                 reject(new DOMException("Aborted", "AbortError"))
             }
-            details.onerror = reject
-            details.ontimeout = reject
-            details.onload = resolve
+            details.onerror = error => {
+                cleanup()
+                reject(error)
+            }
+            details.ontimeout = error => {
+                cleanup()
+                reject(error)
+            }
+            details.onload = response => {
+                cleanup()
+                resolve(response)
+            }
             const req = GM.xmlHttpRequest(details)
-            if (details.signal?.aborted) {
-                req.abort()
-                console.log("abort", details.url)
-                reject(new DOMException("Aborted", "AbortError"))
+            if (finished) {
                 return
             }
-            details.signal?.addEventListener(
-                "abort",
-                () => {
-                    req.abort()
-                    console.log("abort", details.url)
-                    reject(new DOMException("Aborted", "AbortError"))
-                },
-                { once: true },
-            )
+            if (signal.aborted) {
+                onSignalAbort()
+            } else {
+                signal.addEventListener("abort", onSignalAbort, { once: true })
+            }
         })
     } else {
         return await GM.xmlHttpRequest(details)
@@ -6988,18 +7033,15 @@ function getOverpassApiInterpreterEndpoint(query = "") {
     let apiURL = overpass_server.apiUrl
     const customServer = JSON.parse(GM_config.get("CustomOverpassInstance") ?? "")
     if (osm_server === prod_server && customServer?.URL) {
-        if (
+        const needsAtticData =
             query.includes("[date:") ||
             query.includes("[adiff:") ||
             query.includes("[diff:") ||
             query.includes("timeline(") ||
             query.includes("retro(")
-        ) {
-            if (customServer["attic-data"]) {
-                apiURL = customServer.URL
-            }
+        if (!needsAtticData || customServer["attic-data"]) {
+            apiURL = customServer.URL
         }
-        apiURL = customServer.URL
     }
     console.log("Used Overpass API", apiURL + "/interpreter")
     return apiURL + "/interpreter"
@@ -7019,7 +7061,7 @@ async function overpassRequest(query, responseType = "json", withRetry = true) {
         key: "overpass",
         minDelay: 1000,
     }
-    const url = getOverpassApiInterpreterEndpoint()
+    const url = getOverpassApiInterpreterEndpoint(query)
     const fetchImpl = withRetry ? externalFetchRetry : externalFetch
     try {
         if (overpass_server.referer) {
@@ -8250,6 +8292,180 @@ function isPointInBbox(p, a, b) {
 
 //</editor-fold>
 
+//<editor-fold desc="diff-algorithm" defaultstate="collapsed">
+
+/**
+ * Get editorial prescription via modified Levenshtein distance finding algorithm
+ * @template T
+ * @param {T[]} arg_a
+ * @param {T[]} arg_b
+ * @param {number} one_replace_cost
+ * @return {[T, T][]}
+ */
+function arraysDiff(arg_a, arg_b, one_replace_cost = 2) {
+    const isRelation = arg_a.length && Object.prototype.hasOwnProperty.call(arg_a[0], "role")
+
+    let a = arg_a.map(i => JSON.stringify(i))
+    let b = arg_b.map(i => JSON.stringify(i))
+    const dp = []
+    for (let i = 0; i < a.length + 1; i++) {
+        dp[i] = new Uint32Array(b.length + 1)
+    }
+
+    for (let i = 0; i <= a.length; i++) {
+        dp[i][0] = i
+    }
+
+    for (let i = 0; i <= b.length; i++) {
+        dp[0][i] = i
+    }
+
+    const min = Math.min // fuck Tampermonkey
+    // for some fucking reason every math.min call goes through TM wrapper code
+    // that is not optimized by the JIT compiler
+    if (isRelation) {
+        for (let i = 1; i <= a.length; i++) {
+            for (let j = 1; j <= b.length; j++) {
+                const del_cost = dp[i - 1][j]
+                const ins_cost = dp[i][j - 1]
+                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
+                const replace_role_cost =
+                    dp[i - 1][j - 1] +
+                    (!(arg_a[i - 1].type === arg_b[j - 1].type && arg_a[i - 1].ref === arg_b[j - 1].ref) ||
+                        arg_a[i - 1].role === arg_b[j - 1].role) *
+                        one_replace_cost
+                dp[i][j] = min(min(del_cost, ins_cost) + 1, min(replace_cost, replace_role_cost))
+            }
+        }
+    } else {
+        for (let i = 1; i <= a.length; i++) {
+            for (let j = 1; j <= b.length; j++) {
+                const del_cost = dp[i - 1][j]
+                const ins_cost = dp[i][j - 1]
+                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
+                dp[i][j] = min(min(del_cost, ins_cost) + 1, replace_cost)
+            }
+        }
+    }
+
+    a = a.map(i => JSON.parse(i))
+    b = b.map(i => JSON.parse(i))
+
+    const answer = []
+    let i = a.length
+    let j = b.length
+
+    while (true) {
+        if (i === 0 || j === 0) {
+            if (i === 0 && j === 0) {
+                break
+            } else if (i === 0) {
+                answer.push([null, b[j - 1]])
+                j = j - 1
+                continue
+            } else {
+                answer.push([a[i - 1], null])
+                i = i - 1
+                continue
+            }
+        }
+
+        const del_cost = dp[i - 1][j]
+        const ins_cost = dp[i][j - 1]
+        let replace_cost = dp[i - 1][j - 1] + (JSON.stringify(a[i - 1]) !== JSON.stringify(b[j - 1])) * one_replace_cost
+        if (isRelation) {
+            replace_cost = min(
+                replace_cost,
+                dp[i - 1][j - 1] +
+                    (!(a[i - 1].type === b[j - 1].type && a[i - 1].ref === b[j - 1].ref) || a[i - 1].role === b[j - 1].role) *
+                        one_replace_cost,
+            )
+        }
+
+        if (del_cost <= ins_cost && del_cost + 1 <= replace_cost) {
+            answer.push([a[i - 1], null])
+            i = i - 1
+        } else if (ins_cost <= del_cost && ins_cost + 1 <= replace_cost) {
+            answer.push([null, b[j - 1]])
+            j = j - 1
+        } else {
+            answer.push([a[i - 1], b[j - 1]])
+            i = i - 1
+            j = j - 1
+        }
+    }
+    const result = answer.toReversed()
+    if (isRelation) {
+        return result
+    }
+
+    function insideArray(i) {
+        return i >= 0 && i < result.length
+    }
+
+    let step = -1
+
+    for (let iter = 0; iter < 2; iter++) {
+        step *= -1
+        for (let i = step > 0 ? 0 : result.length - 1; step > 0 ? i < result.length : i >= 0; i += step) {
+            if (result[i][0] === result[i][1]) {
+                continue
+            }
+            if (result[i][0] !== null && result[i][1] !== null) {
+                continue
+            }
+            const a_or_b = result[i][0] === null ? 0 : 1
+            const opposite = 1 - a_or_b
+            let j = i
+            let was_merged = false
+            while (true) {
+                while (insideArray(j) && result[j][a_or_b] === null) {
+                    j += step
+                }
+                if (!insideArray(j)) {
+                    break
+                }
+
+                let try_i = i
+                let try_j = j
+                while (
+                    insideArray(try_j) &&
+                    result[try_i][opposite] === result[try_j][opposite] &&
+                    result[try_j][a_or_b] === result[try_j][opposite]
+                ) {
+                    try_i += step
+                    try_j += step
+                }
+                if (!insideArray(try_j) || result[try_j][a_or_b] === null) {
+                    was_merged = true
+                    while (insideArray(j) && result[i][opposite] === result[j][opposite] && result[j][a_or_b] === result[j][opposite]) {
+                        result[i][a_or_b] = result[j][a_or_b]
+                        result[j][a_or_b] = null
+                        i += step
+                        j += step
+                    }
+                } else {
+                    break
+                }
+            }
+            i = j - step
+        }
+    }
+    return result
+}
+
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {number} one_replace_cost
+ * @return {[string,string][]}
+ */
+function stringsDiff(a, b, one_replace_cost = 2) {
+    return arraysDiff(Array.from(a), Array.from(b), one_replace_cost)
+}
+
+//</editor-fold>
+
 //<editor-fold desc="datetime-format-switch" defaultstate="collapsed">
 
 let timestampMode = "natural_text"
@@ -8925,13 +9141,13 @@ const restrictionColors = {
 }
 
 const restrictionsImagesPrefix =
-    "https://raw.githubusercontent.com/deevroman/better-osm-org/ad552f9f3a3d7a11a1448686fc0ccc164905bf62/misc/assets/icons/restrictions/"
+    "https://raw.githubusercontent.com/deevroman/better-osm-org/dd4bc59878efe8833d65ddd88cc1af90d47922e4/misc/assets/icons/restrictions/"
 // prettier-ignore
 const restrictionsSignImages = {
-    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a.svg",
-    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b.svg",
+    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a_better.svg",
+    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b_better.svg",
     no_straight_on:     restrictionsImagesPrefix + "MUTCD_R3-27.svg",
-    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c.svg",
+    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c_better.svg",
     only_right_turn:    restrictionsImagesPrefix + "France_road_sign_B21c1.svg",
     only_left_turn:     restrictionsImagesPrefix + "France_road_sign_B21c2.svg",
     only_straight_on:   restrictionsImagesPrefix + "France_road_sign_B21b.svg",
@@ -9617,6 +9833,7 @@ async function getOsmchaToken() {
 }
 
 function addOsmchaButtons(changeset_id, reactionsContainer) {
+    const pageSignal = getAbortController().signal
     // https://osmcha.org/api/v1/tags/
     const osmchaTags = [
         {
@@ -9666,16 +9883,21 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
     const likeTitle = t("changesetPageFixes.osmchaReviewLike")
     const dislikeTitle = t("changesetPageFixes.osmchaReviewDislike")
 
-    async function osmchaRequest(url, method) {
-        console.debug(`osmchaRequest(${url}, ${method})`)
-        return await externalFetchRetry({
-            url: url,
-            headers: {
-                Authorization: "Token " + (await getOsmchaToken()),
-            },
-            method: method,
-            responseType: "json",
-        })
+    async function osmchaRequest(url, method, signal) {
+        try {
+            console.time(`osmchaRequest(${url}, ${method})`)
+            return await externalFetchRetry({
+                url: url,
+                headers: {
+                    Authorization: "Token " + (await getOsmchaToken()),
+                },
+                method: method,
+                responseType: "json",
+                ...(signal ? { signal } : {}),
+            })
+        } finally {
+            console.timeEnd(`osmchaRequest(${url}, ${method})`)
+        }
     }
 
     async function uncheck(changeset_id) {
@@ -9756,7 +9978,7 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
             // todo
             throw "Open Osmcha for get access to reactions"
         }
-        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET")
+        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET", pageSignal)
         if (res.status === 404) {
             likeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
             dislikeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
@@ -11616,7 +11838,7 @@ async function setupClickableMap() {
         intoPageWithFun(() => {
             skipClick =
                 document.querySelector("#map-context-menu")?.checkVisibility() ||
-                document.querySelector(".dropdown-menu.show") ||
+                document.querySelector("header .dropdown-menu.show") !== null ||
                 window.getSelection().type === "Range"
         }),
     )
@@ -12066,7 +12288,7 @@ function tryReloadSidebar() {
 function addTimebackButton(timestamp) {
     try {
         let timeSource = "note creation date"
-        const noteText = document.querySelector(".overflow-hidden")?.textContent
+        const noteText = document.querySelector("#sidebar .overflow-hidden")?.textContent
         const mapsmeDate = noteText?.match(/OSM data version: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)/)
         if (mapsmeDate) {
             timestamp = mapsmeDate[1]
@@ -12313,7 +12535,7 @@ function addResolveNotesButton() {
             elem.title = makeUsernameTitle(info)
         })
     })
-    externalizeLinks(document.querySelectorAll(".overflow-hidden a"))
+    externalizeLinks(document.querySelectorAll("#sidebar .overflow-hidden a"))
 
     makeTimesSwitchable()
 
@@ -12883,6 +13105,11 @@ function addGPXFiltersButtons() {
                 console.log("Tracks page #" + page)
                 filters.style.cursor = "progress"
                 filters.setAttribute("disabled", true)
+                const headers = {}
+                const token = extractOauthToken()
+                if (token) {
+                    headers["Authorization"] = "Bearer " + token
+                }
                 const response = await externalFetchRetry({
                     url:
                         osm_server.url +
@@ -12891,6 +13118,7 @@ function addGPXFiltersButtons() {
                             bbox: [lng1, lat2, lng2, lat1].join(","),
                             page: page,
                         }),
+                    headers: headers,
                 })
                 if (response.status !== 200) {
                     alert(t("gpxFilter.downloadFailed", { error: response.responseText }))
@@ -15839,180 +16067,6 @@ function setupSatelliteLayers() {
 
 //</editor-fold>
 
-//<editor-fold desc="diff-algorithm" defaultstate="collapsed">
-
-/**
- * Get editorial prescription via modified Levenshtein distance finding algorithm
- * @template T
- * @param {T[]} arg_a
- * @param {T[]} arg_b
- * @param {number} one_replace_cost
- * @return {[T, T][]}
- */
-function arraysDiff(arg_a, arg_b, one_replace_cost = 2) {
-    const isRelation = arg_a.length && Object.prototype.hasOwnProperty.call(arg_a[0], "role")
-
-    let a = arg_a.map(i => JSON.stringify(i))
-    let b = arg_b.map(i => JSON.stringify(i))
-    const dp = []
-    for (let i = 0; i < a.length + 1; i++) {
-        dp[i] = new Uint32Array(b.length + 1)
-    }
-
-    for (let i = 0; i <= a.length; i++) {
-        dp[i][0] = i
-    }
-
-    for (let i = 0; i <= b.length; i++) {
-        dp[0][i] = i
-    }
-
-    const min = Math.min // fuck Tampermonkey
-    // for some fucking reason every math.min call goes through TM wrapper code
-    // that is not optimized by the JIT compiler
-    if (isRelation) {
-        for (let i = 1; i <= a.length; i++) {
-            for (let j = 1; j <= b.length; j++) {
-                const del_cost = dp[i - 1][j]
-                const ins_cost = dp[i][j - 1]
-                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
-                const replace_role_cost =
-                    dp[i - 1][j - 1] +
-                    (!(arg_a[i - 1].type === arg_b[j - 1].type && arg_a[i - 1].ref === arg_b[j - 1].ref) ||
-                        arg_a[i - 1].role === arg_b[j - 1].role) *
-                        one_replace_cost
-                dp[i][j] = min(min(del_cost, ins_cost) + 1, min(replace_cost, replace_role_cost))
-            }
-        }
-    } else {
-        for (let i = 1; i <= a.length; i++) {
-            for (let j = 1; j <= b.length; j++) {
-                const del_cost = dp[i - 1][j]
-                const ins_cost = dp[i][j - 1]
-                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
-                dp[i][j] = min(min(del_cost, ins_cost) + 1, replace_cost)
-            }
-        }
-    }
-
-    a = a.map(i => JSON.parse(i))
-    b = b.map(i => JSON.parse(i))
-
-    const answer = []
-    let i = a.length
-    let j = b.length
-
-    while (true) {
-        if (i === 0 || j === 0) {
-            if (i === 0 && j === 0) {
-                break
-            } else if (i === 0) {
-                answer.push([null, b[j - 1]])
-                j = j - 1
-                continue
-            } else {
-                answer.push([a[i - 1], null])
-                i = i - 1
-                continue
-            }
-        }
-
-        const del_cost = dp[i - 1][j]
-        const ins_cost = dp[i][j - 1]
-        let replace_cost = dp[i - 1][j - 1] + (JSON.stringify(a[i - 1]) !== JSON.stringify(b[j - 1])) * one_replace_cost
-        if (isRelation) {
-            replace_cost = min(
-                replace_cost,
-                dp[i - 1][j - 1] +
-                    (!(a[i - 1].type === b[j - 1].type && a[i - 1].ref === b[j - 1].ref) || a[i - 1].role === b[j - 1].role) *
-                        one_replace_cost,
-            )
-        }
-
-        if (del_cost <= ins_cost && del_cost + 1 <= replace_cost) {
-            answer.push([a[i - 1], null])
-            i = i - 1
-        } else if (ins_cost <= del_cost && ins_cost + 1 <= replace_cost) {
-            answer.push([null, b[j - 1]])
-            j = j - 1
-        } else {
-            answer.push([a[i - 1], b[j - 1]])
-            i = i - 1
-            j = j - 1
-        }
-    }
-    const result = answer.toReversed()
-    if (isRelation) {
-        return result
-    }
-
-    function insideArray(i) {
-        return i >= 0 && i < result.length
-    }
-
-    let step = -1
-
-    for (let iter = 0; iter < 2; iter++) {
-        step *= -1
-        for (let i = step > 0 ? 0 : result.length - 1; step > 0 ? i < result.length : i >= 0; i += step) {
-            if (result[i][0] === result[i][1]) {
-                continue
-            }
-            if (result[i][0] !== null && result[i][1] !== null) {
-                continue
-            }
-            const a_or_b = result[i][0] === null ? 0 : 1
-            const opposite = 1 - a_or_b
-            let j = i
-            let was_merged = false
-            while (true) {
-                while (insideArray(j) && result[j][a_or_b] === null) {
-                    j += step
-                }
-                if (!insideArray(j)) {
-                    break
-                }
-
-                let try_i = i
-                let try_j = j
-                while (
-                    insideArray(try_j) &&
-                    result[try_i][opposite] === result[try_j][opposite] &&
-                    result[try_j][a_or_b] === result[try_j][opposite]
-                ) {
-                    try_i += step
-                    try_j += step
-                }
-                if (!insideArray(try_j) || result[try_j][a_or_b] === null) {
-                    was_merged = true
-                    while (insideArray(j) && result[i][opposite] === result[j][opposite] && result[j][a_or_b] === result[j][opposite]) {
-                        result[i][a_or_b] = result[j][a_or_b]
-                        result[j][a_or_b] = null
-                        i += step
-                        j += step
-                    }
-                } else {
-                    break
-                }
-            }
-            i = j - step
-        }
-    }
-    return result
-}
-
-/**
- * @param {string} a
- * @param {string} b
- * @param {number} one_replace_cost
- * @return {[string,string][]}
- */
-function stringsDiff(a, b, one_replace_cost = 2) {
-    return arraysDiff(Array.from(a), Array.from(b), one_replace_cost)
-}
-
-//</editor-fold>
-
 //<editor-fold desc="photo-tags" defaultstate="collapsed">
 
 function appendTitleLine(elem, text) {
@@ -16865,10 +16919,25 @@ function makePhoneValue(valueCell, key) {
             valueCell.title = t("objectPage.phoneMustStartPlus")
             valueCell.classList.add("fixme-tag")
             valueCell.querySelectorAll("a").forEach(i => i.classList.add("fixme-tag"))
-        } else if (!valueCell.textContent.split(";").every(i => libphonenumber.isPossiblePhoneNumber(i.trim()))) {
-            valueCell.title = t("objectPage.invalidPhone", { value: valueCell.textContent })
-            valueCell.classList.add("warn-tag")
-            valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+        } else {
+            const errorKeys = {
+                TOO_SHORT: "objectPage.phoneTooShort",
+                TOO_LONG: "objectPage.phoneTooLong",
+                INVALID_LENGTH: "objectPage.phoneInvalidLength",
+            }
+            const errors = valueCell.textContent
+                .split(";")
+                .map(value => {
+                    value = value.trim()
+                    const error = libphonenumber.validatePhoneNumberLength(value)
+                    return error ? t(errorKeys[error] ?? "objectPage.invalidPhone", { value }) : null
+                })
+                .filter(Boolean)
+            if (errors.length) {
+                valueCell.title = errors.join("\n")
+                valueCell.classList.add("warn-tag")
+                valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+            }
         }
     } catch (e) {
         console.error(e)
@@ -17413,6 +17482,8 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         void makeSpeciesValue(valueCell)
     } else if (isVersionPage && (key === "direction" || key === "camera:direction" || key === "light:direction")) {
         makeDirectionValue(row, valueCell)
+    } else if (objType === "node" && (key === "diameter" || key === "diameter_crown")) {
+        makeDiameterValue(row, valueCell, key, isVersionPage)
     } else if (key === "roof:direction") {
         makeRoofDirectionValue(valueCell, row, isVersionPage)
     } else if (key === "roof:orientation") {
@@ -17472,6 +17543,56 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         valueCell.title = t("objectPage.valueStartsWithKey")
     }
     return { key: rawKey, value: valueCell.textContent }
+}
+
+function parseDiameter(value, key) {
+    const match = value.trim().match(/^(\d+(?:\.\d+)?|\.\d+)\s*(mm|cm|m|km|ft|in|")?$/i)
+    if (!match) return null
+    const unit = (match[2] ?? (key === "diameter" ? "mm" : "m")).toLowerCase()
+    const metres = Number(match[1]) * { mm: 0.001, cm: 0.01, m: 1, km: 1000, ft: 0.3048, in: 0.0254, '"': 0.0254 }[unit]
+    return Number.isFinite(metres) && metres > 0 ? metres : null
+}
+
+function renderDiameterTag(lat, lon, value, key, color) {
+    const diameter = parseDiameter(value, key)
+    if (diameter === null || !Number.isFinite(lat) || !Number.isFinite(lon)) return
+    const circle = getWindow()
+        .L.circle([lat, lon], intoPage({ radius: diameter / 2, color, fillOpacity: 0.15 }))
+        .addTo(getMap())
+    circle.bringToBack()
+    layers["activeObjects"].push(circle)
+}
+
+function renderNodeDiameters(node, color) {
+    for (const key of ["diameter", "diameter_crown"]) {
+        if (typeof node.tags?.[key] === "string") {
+            renderDiameterTag(node.lat, node.lon, node.tags[key], key, color)
+        }
+    }
+}
+
+function makeDiameterValue(row, valueCell, key, isVersionPage) {
+    const diameter = parseDiameter(valueCell.textContent, key)
+    if (diameter === null) {
+        valueCell.classList.add("fixme-tag")
+        valueCell.querySelectorAll("a").forEach(a => a.classList.add("fixme-tag"))
+        valueCell.title = t("objectPage.invalidDiameter")
+        return
+    }
+    if (!isVersionPage) return
+    const coords = row.parentElement.parentElement.parentElement.parentElement.querySelector("span.latitude")
+    if (!coords || !coords.nextElementSibling) return
+    const lat = Number(coords.textContent.replace(",", "."))
+    const lon = Number(coords.nextElementSibling.textContent.replace(",", "."))
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+    function render() {
+        cleanObjectsByKey("activeObjects")
+        const color = key === "natural" ? "#00a050" : c("#ff00e3")
+        renderDiameterTag(lat, lon, valueCell.textContent, key, color)
+    }
+    const match = location.pathname.match(/node\/(\d+)\/history\/(\d+)\/?$/)
+    if (match || document.querySelector(".browse-tag-list") === row.parentElement.parentElement) render()
+    row.onmouseenter = render
 }
 
 const speciesPagesUrl = "https://ivanbranco.github.io/tree-osm-qa/species/"
@@ -17560,7 +17681,7 @@ function makeLinksInVersionTagClickable(row, objType) {
 function showTagContextMenu(e, key, value) {
     const match = location.pathname.match(/^\/(node|way|relation)\/(\d+)(?:\/history(?:\/\d+)?)?\/?$/)
     if (!match) return
-    if (e.target.closest("a[href]")) return
+    if (e.target.closest("a[href]") || window.getSelection()?.toString()) return
     e.preventDefault()
     document.querySelectorAll(".betterOsmContextMenu").forEach(menu => menu.remove())
     const menu = makeContextMenuElem(e)
@@ -17572,11 +17693,16 @@ function showTagContextMenu(e, key, value) {
     }
     const query = `[out:json][timeout:25];\nnwr[${JSON.stringify(key)}=${JSON.stringify(value)}]({{bbox}});\nout center;`
     const [lat, lon, zoom] = getCurrentXYZ()
-    const links = [
-        [t("objectPage.taginfoKey"), `https://taginfo.openstreetmap.org/keys/${encodeURIComponent(key)}`],
-        [t("objectPage.taginfoTag"), `https://taginfo.openstreetmap.org/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
-        ["Overpass Turbo", `https://overpass-turbo.eu/?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`],
-    ]
+    const taginfoOrigin = isOHMServer() ? OHM_TAGINFO_ORIGIN : location.origin === prod_server.origin ? OSM_TAGINFO_ORIGIN : null
+    const overpassInstance = isOHMServer() ? OHM_OVERPASS_INSTANCE : isOGFServer() ? OGF_OVERPASS_INSTANCE : MAIN_OVERPASS_INSTANCE
+    const links = []
+    if (taginfoOrigin) {
+        links.push(
+            [t("objectPage.taginfoKey"), `${taginfoOrigin}/keys/${encodeURIComponent(key)}`],
+            [t("objectPage.taginfoTag"), `${taginfoOrigin}/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
+        )
+    }
+    links.push(["Overpass Turbo", `${overpassInstance.url}?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`])
     for (const [label, href] of links) {
         const item = document.createElement("div")
         const link = document.createElement("a")
@@ -17599,7 +17725,7 @@ function showTagContextMenu(e, key, value) {
     }
     bboxItem.appendChild(bboxLink)
     menu.appendChild(bboxItem)
-    if (key.toLowerCase() === "species") {
+    if (location.origin === prod_server.origin && key.toLowerCase() === "species") {
         void getSpeciesPages()
             .then(pages => {
                 if (!pages || !menu.isConnected) return
@@ -23096,6 +23222,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             if (targetVersion.visible === false) {
                 if (prevVersion.visible !== false) {
                     showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"))
+                    renderNodeDiameters(prevVersion, c("#0022ff"))
                     const direction =
                         prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                     if (direction) {
@@ -23104,6 +23231,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 }
             } else {
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23145,6 +23273,8 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 )
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), false)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23158,6 +23288,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             } else if (targetVersion.visible === false) {
                 panTo(prevVersion.lat.toString(), prevVersion.lon.toString(), 18, false)
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23199,6 +23330,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                     panTo(targetVersion.lat.toString(), targetVersion.lon.toString(), 18, false)
                 }
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), true)
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
@@ -35146,6 +35278,10 @@ function actionCloseUi() {
 function actionClearActiveObjectsAndContextMenus() {
     cleanObjectsByKey("activeObjects")
     document.querySelectorAll(".betterOsmContextMenu").forEach(i => i.remove())
+    const contextMenu = document.getElementById("map-context-menu")
+    if (contextMenu && !contextMenu.classList.contains("d-none")) {
+        contextMenu.classList.add("d-none")
+    }
 }
 
 function actionGoToUserLocation() {
@@ -37967,7 +38103,7 @@ async function saveCurrentRegionalInstance(value, name) {
 }
 
 function addRegionalTaginfoSelector() {
-    if (location.origin !== "https://taginfo.openstreetmap.org") {
+    if (location.origin !== OSM_TAGINFO_ORIGIN) {
         const instance_select = document.querySelector("#instance_select")
         if (!instance_select) {
             return
@@ -37976,7 +38112,7 @@ function addRegionalTaginfoSelector() {
             void saveCurrentRegionalInstance(instance_select.value, instance_select.selectedOptions[0].textContent)
         }
         if (!document.querySelector(".global-taginfo-link")) {
-            const globalHref = "https://taginfo.openstreetmap.org/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
+            const globalHref = OSM_TAGINFO_ORIGIN + "/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
             const tools = document.querySelector("#tools ul")
             if (tools) {
                 const li = document.createElement("li")
@@ -38642,7 +38778,7 @@ function _main() {
         return
     }
     makeCommandsMenu()
-    if (location.origin === "https://taginfo.openstreetmap.org" || location.origin === "https://taginfo.geofabrik.de") {
+    if (location.origin === OSM_TAGINFO_ORIGIN || location.origin === "https://taginfo.geofabrik.de") {
         new MutationObserver(
             (function fn() {
                 queueMicrotask(setupTaginfo)

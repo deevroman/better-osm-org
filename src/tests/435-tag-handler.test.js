@@ -30,6 +30,7 @@ function setup(key, value) {
         "makeTypeValue",
         "makeViewerValue",
         "makeXmasFeatureEasterEgg",
+        "makeDiameterValue",
     ]
     const handlers = Object.fromEntries(names.map(name => [name, (...args) => calls.push([name, ...args])]))
     const context = vm.createContext({
@@ -102,6 +103,17 @@ test("both pages dispatch normalized keys to common validators", () => {
         context[page](row, "way")
         assert.equal(calls[0][0], "makeConditionalValue")
         assert.equal(calls[0][2], "maxspeed:conditional")
+    }
+})
+
+test("dispatches diameter tags only for nodes", () => {
+    for (const type of ["node", "way", "relation"]) {
+        const { context, calls, row } = setup("diameter_crown", "5")
+        context.makeLinksInVersionTagClickable(row, type)
+        assert.equal(
+            calls.some(call => call[0] === "makeDiameterValue"),
+            type === "node",
+        )
     }
 })
 
