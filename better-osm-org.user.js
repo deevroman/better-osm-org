@@ -18097,6 +18097,9 @@ async function tryToRichObjHistory(apiHistory, objType, id) {
     if (enrichedHistories.has(`${objType}${id}`)) {
         return histories[objType][id]
     }
+    if (osm_server !== prod_server) {
+        return apiHistory
+    }
     console.debug(`tryToRichObjHistory ${objType}, ${id}`)
     const versionNumbers = new Set()
     const mergedHistory = []
