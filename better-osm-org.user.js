@@ -25428,6 +25428,9 @@ async function interceptMapManually() {
 }
 
 function trickyGeocoder() {
+    if (isOGFServer()) {
+        return
+    }
     geocodeCurrentView().then(() => {
         try {
             getMap().once(
