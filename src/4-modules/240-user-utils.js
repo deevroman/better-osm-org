@@ -93,7 +93,7 @@ async function updateUserInfo(username) {
     }
     if (!userInfo.infoFromApiNotFound) {
         if (!firstChangesetID) {
-            throw `User "${username}" was deleted`
+            throw new Error(`User "${username}" was deleted`)
         }
     }
     userInfo["description"] = ""
