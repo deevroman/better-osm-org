@@ -1,4 +1,4 @@
-//<editor-fold desc=poi-icons" defaultstate="collapsed">
+//<editor-fold desc="poi-icons" defaultstate="collapsed">
 
 let iconsList = null
 
