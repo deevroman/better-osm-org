@@ -24679,7 +24679,7 @@ async function processQuickLookInSidebar(changesetID) {
             }
         })
         const changesetData = (await changesetDataPromise).data
-        const paginationSelector = document.querySelector(".numbered_pagination") ? ".numbered_pagination" : ".pagination"
+        const paginationSelector = ".numbered_pagination"
 
         // osm.org/changeset/170309417
         /**
@@ -24883,7 +24883,7 @@ async function processQuickLookInSidebar(changesetID) {
         }
 
         function observePagination(obs) {
-            const paginationSelector = document.querySelector(".numbered_pagination") ? ".numbered_pagination" : ".pagination"
+            const paginationSelector = ".numbered_pagination"
 
             if (document.querySelector(`[changeset-id="${changesetID}"]#changeset_nodes ${paginationSelector}`)) {
                 obs.observe(document.querySelector(`[changeset-id="${changesetID}"]#changeset_nodes`), {
