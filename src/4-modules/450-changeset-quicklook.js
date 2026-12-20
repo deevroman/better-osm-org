@@ -2687,6 +2687,35 @@ function handleQuickLookError(err) {
     }
 }
 
+function reorderChangesetObjects(changesetID, objType, objectsList) {
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified.location-modified`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified:not(.location-modified)`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(`[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified`),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified:not(.location-modified)`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+}
+
 /**
  * @param {string} changesetID
  * @return {Promise<void>}
@@ -2883,33 +2912,7 @@ async function processQuickLookInSidebar(changesetID) {
             console.log(changesetID, location.pathname)
             // debugger
         }
-        const objectsList = tmp.parentElement
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified.location-modified`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified:not(.location-modified)`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(`[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified`),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified:not(.location-modified)`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
+        reorderChangesetObjects(changesetID, objType, tmp.parentElement)
 
         if (multipleChangesets) {
             document.querySelectorAll("#changeset_nodes .tags-non-modified:not(.location-modified)").forEach(i => {
