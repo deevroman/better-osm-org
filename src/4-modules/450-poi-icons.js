@@ -42,4 +42,42 @@ async function initPOIIcons() {
     await loadIconsList()
 }
 
+/**
+ *
+ * @param {string} type
+ * @param {[[string, string]]}tags
+ * @return {[string, boolean]}
+ */
+function getPOIIconURL(type, tags) {
+    if (!iconsList) {
+        return ["", false]
+    }
+
+    function getFallback(type) {
+        if (type === "node") {
+            return browseNodeSvg
+        } else if (type === "way") {
+            return browseWaySvg
+        } else if (type === "relation") {
+            return browseRelationSvg
+        }
+    }
+
+    let result = undefined
+    tags.forEach(([key, value]) => {
+        function makeIconURL(filename) {
+            return `https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/` + filename
+        }
+
+        if (iconsList[key + "=" + value] === undefined) {
+            if (iconsList[key + "=:*"] && !result) {
+                result = [makeIconURL(iconsList[key + "=:*"]["filename"]), iconsList[key + "=:*"]["invert"]]
+            }
+        } else {
+            result = [makeIconURL(iconsList[key + "=" + value]["filename"]), iconsList[key + "=" + value]["invert"]]
+        }
+    })
+    return result ?? [getFallback(type), false]
+}
+
 //</editor-fold>
