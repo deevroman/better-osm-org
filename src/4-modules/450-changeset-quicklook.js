@@ -2862,9 +2862,9 @@ async function processQuickLookInSidebar(changesetID) {
                         `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li:not(.processed-object) div > div`,
                     ),
                 )
-                for (const elem of arraySplit(elems, elems.length > 520 ? 10 : 1)) {
+                for (const batch of arraySplit(elems, elems.length > 520 ? 10 : 1)) {
                     await Promise.all(
-                        elem.map(async function (i) {
+                        batch.map(async function (i) {
                             await processObject(i, objType, ...getPrevTargetLastVersions(...(await getHistoryAndVersionByElem(i))))
                         }),
                     )
