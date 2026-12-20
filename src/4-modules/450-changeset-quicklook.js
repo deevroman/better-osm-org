@@ -372,10 +372,6 @@ async function initCorporateMappersList() {
     }
 }
 
-const nodeFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/node.svg"
-const wayFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/way.svg"
-const relationFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/relation.svg"
-
 /**
  *
  * @param {string} type
@@ -389,11 +385,11 @@ function getPOIIconURL(type, tags) {
 
     function getFallback(type) {
         if (type === "node") {
-            return nodeFallback
+            return browseNodeSvg
         } else if (type === "way") {
-            return wayFallback
+            return browseWaySvg
         } else if (type === "relation") {
-            return relationFallback
+            return browseRelationSvg
         }
     }
 

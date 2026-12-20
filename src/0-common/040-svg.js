@@ -1,5 +1,46 @@
 //<editor-fold desc="svg" defaultstate="collapsed">
 
+const browseNodeSvg =
+    "data:image/svg+xml;base64," +
+    btoa(
+        '<?xml version="1.0"?>' +
+            '<svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 256 256">' +
+            '<rect width="240" height="240" stroke="#8888" fill="#fffc" stroke-width="16" ry="32" x="8" y="8"/>' +
+            '<circle cx="128" cy="128" r="024" fill="#bee6be" stroke="black" stroke-width="10"/>' +
+            "</svg>",
+    )
+
+const browseWaySvg =
+    "data:image/svg+xml;base64," +
+    btoa(
+        '<?xml version="1.0"?>' +
+            '<svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 256 256">' +
+            '<rect width="240" height="240" stroke="#8888" fill="#fffc" stroke-width="16" ry="32" x="8" y="8"/>' +
+            '<path stroke="#888" fill="none" stroke-width="16" d="M 169 058 L 057 145 L 195 199"/>' +
+            '<circle cx="169" cy="058" r="024" fill="black"/>' +
+            '<circle cx="057" cy="145" r="024" fill="black"/>' +
+            '<circle cx="195" cy="199" r="024" fill="black"/>' +
+            "</svg>",
+    )
+
+const browseRelationSvg =
+    "data:image/svg+xml;base64," +
+    btoa(
+        '<?xml version="1.0"?>' +
+            '<svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 256 256">' +
+            '<rect width="240" height="240" stroke="#8888" fill="#fffc" stroke-width="16" ry="32" x="8" y="8"/>' +
+            '<path d="M 068 068 L 196 062" stroke-width="16" stroke="#888"/>' +
+            '<path d="M 068 068 L 196 142" stroke-width="16" stroke="#888"/>' +
+            '<path d="M 068 068 L 062 196" stroke-width="16" stroke="#888"/>' +
+            '<path d="M 068 068 L 142 196" stroke-width="16" stroke="#888"/>' +
+            '<circle cx="196" cy="062" r="024" fill="black"/>' +
+            '<circle cx="196" cy="142" r="024" fill="black"/>' +
+            '<circle cx="062" cy="196" r="024" fill="black"/>' +
+            '<circle cx="142" cy="196" r="024" fill="black"/>' +
+            '<circle cx="072" cy="072" r="032" fill="#bee6be" stroke="black" stroke-width="8"/>' +
+            "</svg>",
+    )
+
 const filterIconSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
     'stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-funnel-icon lucide-funnel">' +
