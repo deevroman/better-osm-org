@@ -29312,15 +29312,17 @@ async function loadChangesetsBetween(user, fromTime, toTime) {
 
     while (true) {
         /*** @type {{changesets: ChangesetMetadata[]}}*/
-        const res = await fetchJSONWithCache(
-            osm_server.apiBase +
-                "changesets.json?" +
-                new URLSearchParams({
-                    display_name: user,
-                    order: "oldest",
-                    from: curTime.toISOString(),
-                    to: toTime.toISOString(),
-                }).toString(),
+        const res = structuredClone(
+            await fetchJSONWithCache(
+                osm_server.apiBase +
+                    "changesets.json?" +
+                    new URLSearchParams({
+                        display_name: user,
+                        order: "oldest",
+                        from: curTime.toISOString(),
+                        to: toTime.toISOString(),
+                    }).toString(),
+            ),
         )
         console.debug(res)
 
