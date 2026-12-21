@@ -10413,11 +10413,21 @@ function betterChangesetCommentForm(textarea) {
 function addRevertButton() {
     if (!location.pathname.startsWith("/changeset")) return
     if (document.querySelector("#revert_button_class")) return
+    if (document.querySelector("#changesets-filter-btn")) return
     const sidebar = document.querySelector("#sidebar_content h2")
     if (sidebar) {
         hideSearchForm()
         // sidebar.classList.add("changeset-header")
-        const changeset_id = sidebar.innerHTML.match(/([0-9]+)/)[0]
+        const changeset_id = sidebar.innerHTML.match(/([0-9]+)/)?.[0]
+        if (changeset_id === undefined) {
+            console.error("changeset_id not found in header")
+            return
+        }
+        const changeset_id2 = location.pathname.match(/changeset\/([0-9]+)/)?.[1]
+        if (changeset_id !== changeset_id2) {
+            console.error("race. skip addRevertButton()")
+            return
+        }
 
         const revertLink = document.createElement("a")
         revertLink.href = `${osm_revert_origin}/?changesets=${changeset_id}`
