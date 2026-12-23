@@ -4325,6 +4325,7 @@ function intoPageWithFun(obj) {
     return cloneInto(obj, getWindow(), { cloneFunctions: true })
 }
 
+// TODO а если head не прогрузился?
 const dataUser = document.querySelector("head")?.getAttribute("data-user")
 // TrickyFoxy on osm.org, OHM, OGF
 let _isDebug =
@@ -6769,7 +6770,7 @@ async function abortableXmlHttpRequest(details) {
                 cleanup()
                 resolve(response)
             }
-            const req = GM.xmlHttpRequest(details)
+            const req = GM.xmlHttpRequest({ ...details, signal: null })
             if (finished) {
                 return
             }
