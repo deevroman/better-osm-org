@@ -575,23 +575,21 @@ async function addHoverForRelationMembers() {
             await sleep(1000)
         }
         /*** @type {Map<number, NodeVersion>}*/
-        const nodesMap = new Map(
-            Object.entries(
-                Object.groupBy(
-                    topRelationFullData.elements.filter(i => i.type === "node"),
-                    i => i.id,
-                ),
-            ).map(([k, v]) => [parseInt(k), v[0]]),
-        )
+        const nodesMap = new Map()
+        for (let i of topRelationFullData.elements) {
+            if (i.type !== "node") {
+                continue
+            }
+            nodesMap.set(i.id, i)
+        }
         /*** @type {Map<number, WayVersion>}*/
-        const waysMap = new Map(
-            Object.entries(
-                Object.groupBy(
-                    topRelationFullData.elements.filter(i => i.type === "way"),
-                    i => i.id,
-                ),
-            ).map(([k, v]) => [parseInt(k), v[0]]),
-        )
+        const waysMap = new Map()
+        for (let i of topRelationFullData.elements) {
+            if (i.type !== "way") {
+                continue
+            }
+            waysMap.set(i.id, i)
+        }
         let restrictionArrows = []
         const pinSign = document.createElement("span")
 
