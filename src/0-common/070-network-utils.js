@@ -78,7 +78,7 @@ async function abortableXmlHttpRequest(details) {
                 cleanup()
                 resolve(response)
             }
-            const req = GM.xmlHttpRequest(details)
+            const req = GM.xmlHttpRequest({ ...details, signal: null })
             if (finished) {
                 return
             }
