@@ -7230,7 +7230,7 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
  */
 function ringArea(points) {
     const RADIUS = 6378137
-    const rad = coord => (coord * Math.PI) / 180
+    const rad = coord => (coord * PI) / 180
 
     let p1
     let p2
@@ -7258,7 +7258,7 @@ function ringArea(points) {
             p1 = points[lowerIndex]
             p2 = points[middleIndex]
             p3 = points[upperIndex]
-            area += (rad(p3.lon) - rad(p1.lon)) * Math.sin(rad(p2.lat))
+            area += (rad(p3.lon) - rad(p1.lon)) * sin(rad(p2.lat))
         }
         area = (area * RADIUS * RADIUS) / 2
     }
