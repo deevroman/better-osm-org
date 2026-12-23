@@ -6536,6 +6536,8 @@ const abs = Math.abs
 const hypot = Math.hypot
 const cos = Math.cos
 const sin = Math.sin
+const sqrt = Math.sqrt
+const atan2 = Math.atan2
 const PI = Math.PI
 
 /**
@@ -7154,15 +7156,15 @@ function makeDefaultBbox() {
  */
 function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
     function deg2rad(deg) {
-        return deg * (Math.PI / 180)
+        return deg * (PI / 180)
     }
 
     const R = 6371
     const dLat = deg2rad(lat2 - lat1)
     const dLon = deg2rad(lon2 - lon1)
-    const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2)
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+
+    const a = sin(dLat / 2) * sin(dLat / 2) + cos(deg2rad(lat1)) * cos(deg2rad(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+    const c = 2 * atan2(sqrt(a), sqrt(1 - a))
     return R * c
 }
 
