@@ -37,8 +37,8 @@ function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
  * @returns {{x: number, y: number}}
  */
 function toMercator(lat, lng) {
-    const x = (earthRadius * lng * Math.PI) / 180
-    const y = earthRadius * Math.log(Math.tan((lat * Math.PI) / 180 / 2 + Math.PI / 4))
+    const x = (earthRadius * lng * PI) / 180
+    const y = earthRadius * Math.log(tan((lat * PI) / 180 / 2 + PI / 4))
     return { x, y }
 }
 
@@ -48,8 +48,8 @@ function toMercator(lat, lng) {
  * @returns {{lat: number, lng: number}}
  */
 function fromMercator(x, y) {
-    const lat = ((2 * Math.atan(Math.exp(y / earthRadius)) - Math.PI / 2) * 180) / Math.PI
-    const lng = ((x / earthRadius) * 180) / Math.PI
+    const lat = ((2 * atan(Math.exp(y / earthRadius)) - PI / 2) * 180) / PI
+    const lng = ((x / earthRadius) * 180) / PI
     return { lat, lng }
 }
 
@@ -66,12 +66,12 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
     const { x: x1, y: y1 } = toMercator(lat1, lon1)
     const { x: x2, y: y2 } = toMercator(lat2, lon2)
 
-    const angleRad = (angleDeg * Math.PI) / 180
+    const angleRad = (angleDeg * PI) / 180
 
     const dx = y2 - y1
     const dy = x2 - x1
 
-    const segmentLength = Math.sqrt(dx * dx + dy * dy)
+    const segmentLength = sqrt(dx * dx + dy * dy)
 
     const ndx = dx / segmentLength
     const ndy = dy / segmentLength
@@ -79,8 +79,8 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
     const scaledDx = ndx * lengthMeters
     const scaledDy = ndy * lengthMeters
 
-    const rotatedDx = scaledDx * Math.cos(angleRad) - scaledDy * Math.sin(angleRad)
-    const rotatedDy = scaledDx * Math.sin(angleRad) + scaledDy * Math.cos(angleRad)
+    const rotatedDx = scaledDx * cos(angleRad) - scaledDy * sin(angleRad)
+    const rotatedDy = scaledDx * sin(angleRad) + scaledDy * cos(angleRad)
 
     const { lat: lat, lng: lon } = fromMercator(x1 + rotatedDy, y1 + rotatedDx)
     return { lat: lat, lon: lon }

@@ -6537,6 +6537,8 @@ const hypot = Math.hypot
 const cos = Math.cos
 const sin = Math.sin
 const sqrt = Math.sqrt
+const tan = Math.tan
+const atan = Math.atan
 const atan2 = Math.atan2
 const PI = Math.PI
 
@@ -7174,8 +7176,8 @@ function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
  * @returns {{x: number, y: number}}
  */
 function toMercator(lat, lng) {
-    const x = (earthRadius * lng * Math.PI) / 180
-    const y = earthRadius * Math.log(Math.tan((lat * Math.PI) / 180 / 2 + Math.PI / 4))
+    const x = (earthRadius * lng * PI) / 180
+    const y = earthRadius * Math.log(tan((lat * PI) / 180 / 2 + PI / 4))
     return { x, y }
 }
 
@@ -7185,8 +7187,8 @@ function toMercator(lat, lng) {
  * @returns {{lat: number, lng: number}}
  */
 function fromMercator(x, y) {
-    const lat = ((2 * Math.atan(Math.exp(y / earthRadius)) - Math.PI / 2) * 180) / Math.PI
-    const lng = ((x / earthRadius) * 180) / Math.PI
+    const lat = ((2 * atan(Math.exp(y / earthRadius)) - PI / 2) * 180) / PI
+    const lng = ((x / earthRadius) * 180) / PI
     return { lat, lng }
 }
 
@@ -7203,12 +7205,12 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
     const { x: x1, y: y1 } = toMercator(lat1, lon1)
     const { x: x2, y: y2 } = toMercator(lat2, lon2)
 
-    const angleRad = (angleDeg * Math.PI) / 180
+    const angleRad = (angleDeg * PI) / 180
 
     const dx = y2 - y1
     const dy = x2 - x1
 
-    const segmentLength = Math.sqrt(dx * dx + dy * dy)
+    const segmentLength = sqrt(dx * dx + dy * dy)
 
     const ndx = dx / segmentLength
     const ndy = dy / segmentLength
@@ -7216,8 +7218,8 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
     const scaledDx = ndx * lengthMeters
     const scaledDy = ndy * lengthMeters
 
-    const rotatedDx = scaledDx * Math.cos(angleRad) - scaledDy * Math.sin(angleRad)
-    const rotatedDy = scaledDx * Math.sin(angleRad) + scaledDy * Math.cos(angleRad)
+    const rotatedDx = scaledDx * cos(angleRad) - scaledDy * sin(angleRad)
+    const rotatedDy = scaledDx * sin(angleRad) + scaledDy * cos(angleRad)
 
     const { lat: lat, lng: lon } = fromMercator(x1 + rotatedDy, y1 + rotatedDx)
     return { lat: lat, lon: lon }
@@ -7872,14 +7874,14 @@ function fitBoundsWithPadding(bound, padding, maxZoom = 19) {
 const earthRadius = 6378137
 
 function drawRay(lat, lon, angle, color) {
-    const rad = (angle * Math.PI) / 180
+    const rad = (angle * PI) / 180
     const length = 7
-    const latOffset = (length * Math.cos(rad)) / earthRadius
-    const lonOffset = (length * Math.sin(rad)) / (earthRadius * Math.cos((lat * Math.PI) / 180))
+    const latOffset = (length * cos(rad)) / earthRadius
+    const lonOffset = (length * sin(rad)) / (earthRadius * cos((lat * PI) / 180))
     showActiveWay(
         [
             [lat, lon],
-            [lat + (latOffset * 180) / Math.PI, lon + (lonOffset * 180) / Math.PI],
+            [lat + (latOffset * 180) / PI, lon + (lonOffset * 180) / PI],
         ],
         color,
         false,
@@ -9206,8 +9208,8 @@ function azimuth(lat1, lon1, lat2, lon2) {
     const dx = p2.x - p1.x
     const dy = p2.y - p1.y
 
-    const angleRad = Math.atan2(dx, dy)
-    const angleDeg = (angleRad * 180) / Math.PI
+    const angleRad = atan2(dx, dy)
+    const angleDeg = (angleRad * 180) / PI
 
     return (angleDeg + 360) % 360
 }
@@ -11694,7 +11696,7 @@ function getWaynodesCentroid(wayNodes) {
 
 function getBboxAroundPoint(lat, lng, halfSizeMeters) {
     const dLat = halfSizeMeters / 111320
-    const dLng = halfSizeMeters / (111320 * Math.cos((lat * Math.PI) / 180))
+    const dLng = halfSizeMeters / (111320 * cos((lat * PI) / 180))
     return [lng - dLng, lat - dLat, lng + dLng, lat + dLat].join(",")
 }
 
@@ -14660,8 +14662,8 @@ function tile2lon(x, z) {
 }
 
 function tile2lat(y, z) {
-    const n = Math.PI - (2 * Math.PI * y) / Math.pow(2, z)
-    return r2d * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))
+    const n = PI - (2 * PI * y) / Math.pow(2, z)
+    return r2d * atan(0.5 * (Math.exp(n) - Math.exp(-n)))
 }
 
 function tileToBBOX(tile) {

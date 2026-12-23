@@ -135,8 +135,8 @@ function azimuth(lat1, lon1, lat2, lon2) {
     const dx = p2.x - p1.x
     const dy = p2.y - p1.y
 
-    const angleRad = Math.atan2(dx, dy)
-    const angleDeg = (angleRad * 180) / Math.PI
+    const angleRad = atan2(dx, dy)
+    const angleDeg = (angleRad * 180) / PI
 
     return (angleDeg + 360) % 360
 }
