@@ -13,6 +13,7 @@ async function gpxFilterOnClick(filters) {
     const tracksList = document.createElement("div")
     tracksList.id = "tracks-list"
     filters.after(tracksList)
+    let serverTimeSum = 0.0
 
     try {
         let cursor = null
@@ -39,6 +40,9 @@ async function gpxFilterOnClick(filters) {
                 alert(t("gpxFilter.downloadFailed", { error: responseText }))
                 throw responseText
             }
+            let time = parseFloat(response.headers.get("x-runtime"))
+            console.debug(`Page #${page}: ${time}s`)
+            serverTimeSum += time
             const link = response.headers.get("link")
             if (link) {
                 cursor = link.split(";")[0].slice(1, -1)
@@ -192,6 +196,7 @@ async function gpxFilterOnClick(filters) {
     } finally {
         filters.style.cursor = "pointer"
         filters.removeAttribute("disabled")
+        console.log(`${serverTimeSum}s`)
     }
     bbox?.remove()
     bbox = getWindow()
