@@ -93,6 +93,7 @@
 // @grant        GM_getResourceText
 // @grant        GM_addElement
 // @grant        GM.xmlHttpRequest
+// @grant        GM_xmlhttpRequest
 // @grant        GM_info
 // @grant        GM_openInTab
 // @note         for get diffs for finding deleted users
