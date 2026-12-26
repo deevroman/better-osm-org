@@ -114,13 +114,13 @@ const restrictionColors = {
 }
 
 const restrictionsImagesPrefix =
-    "https://raw.githubusercontent.com/deevroman/better-osm-org/ad552f9f3a3d7a11a1448686fc0ccc164905bf62/misc/assets/icons/restrictions/"
+    "https://raw.githubusercontent.com/deevroman/better-osm-org/dd4bc59878efe8833d65ddd88cc1af90d47922e4/misc/assets/icons/restrictions/"
 // prettier-ignore
 const restrictionsSignImages = {
-    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a.svg",
-    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b.svg",
+    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a_better.svg",
+    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b_better.svg",
     no_straight_on:     restrictionsImagesPrefix + "MUTCD_R3-27.svg",
-    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c.svg",
+    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c_better.svg",
     only_right_turn:    restrictionsImagesPrefix + "France_road_sign_B21c1.svg",
     only_left_turn:     restrictionsImagesPrefix + "France_road_sign_B21c2.svg",
     only_straight_on:   restrictionsImagesPrefix + "France_road_sign_B21b.svg",
@@ -135,8 +135,8 @@ function azimuth(lat1, lon1, lat2, lon2) {
     const dx = p2.x - p1.x
     const dy = p2.y - p1.y
 
-    const angleRad = Math.atan2(dx, dy)
-    const angleDeg = (angleRad * 180) / Math.PI
+    const angleRad = atan2(dx, dy)
+    const angleDeg = (angleRad * 180) / PI
 
     return (angleDeg + 360) % 360
 }

@@ -8,7 +8,7 @@ const common = fs.readFileSync(
     "utf8",
 )
 const objectPage = fs.readFileSync(new URL("../4-modules/430-object-page.js", import.meta.url), "utf8")
-const quicklook = fs.readFileSync(new URL("../4-modules/450-changeset-quicklook.js", import.meta.url), "utf8")
+const quicklook = fs.readFileSync(new URL("../4-modules/455-changeset-quicklook.js", import.meta.url), "utf8")
 const tagsEditor = fs.readFileSync(new URL("../4-modules/340-tags-editor.js", import.meta.url), "utf8")
 const extract = (source, name) => source.match(new RegExp(`function ${name}\\([^\\n]*\\) \\{[\\s\\S]*?\\n\\}`))[0]
 
@@ -30,6 +30,7 @@ function setup(key, value) {
         "makeTypeValue",
         "makeViewerValue",
         "makeXmasFeatureEasterEgg",
+        "makeDiameterValue",
     ]
     const handlers = Object.fromEntries(names.map(name => [name, (...args) => calls.push([name, ...args])]))
     const context = vm.createContext({
@@ -102,6 +103,17 @@ test("both pages dispatch normalized keys to common validators", () => {
         context[page](row, "way")
         assert.equal(calls[0][0], "makeConditionalValue")
         assert.equal(calls[0][2], "maxspeed:conditional")
+    }
+})
+
+test("dispatches diameter tags only for nodes", () => {
+    for (const type of ["node", "way", "relation"]) {
+        const { context, calls, row } = setup("diameter_crown", "5")
+        context.makeLinksInVersionTagClickable(row, type)
+        assert.equal(
+            calls.some(call => call[0] === "makeDiameterValue"),
+            type === "node",
+        )
     }
 })
 

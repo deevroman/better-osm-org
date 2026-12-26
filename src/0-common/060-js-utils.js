@@ -89,6 +89,10 @@ const abs = Math.abs
 const hypot = Math.hypot
 const cos = Math.cos
 const sin = Math.sin
+const sqrt = Math.sqrt
+const tan = Math.tan
+const atan = Math.atan
+const atan2 = Math.atan2
 const PI = Math.PI
 
 /**

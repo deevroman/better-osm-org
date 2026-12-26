@@ -185,6 +185,7 @@ async function getOsmchaToken() {
 }
 
 function addOsmchaButtons(changeset_id, reactionsContainer) {
+    const pageSignal = getAbortController().signal
     // https://osmcha.org/api/v1/tags/
     const osmchaTags = [
         {
@@ -234,16 +235,21 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
     const likeTitle = t("changesetPageFixes.osmchaReviewLike")
     const dislikeTitle = t("changesetPageFixes.osmchaReviewDislike")
 
-    async function osmchaRequest(url, method) {
-        console.debug(`osmchaRequest(${url}, ${method})`)
-        return await externalFetchRetry({
-            url: url,
-            headers: {
-                Authorization: "Token " + (await getOsmchaToken()),
-            },
-            method: method,
-            responseType: "json",
-        })
+    async function osmchaRequest(url, method, signal) {
+        try {
+            console.time(`osmchaRequest(${url}, ${method})`)
+            return await externalFetchRetry({
+                url: url,
+                headers: {
+                    Authorization: "Token " + (await getOsmchaToken()),
+                },
+                method: method,
+                responseType: "json",
+                ...(signal ? { signal } : {}),
+            })
+        } finally {
+            console.timeEnd(`osmchaRequest(${url}, ${method})`)
+        }
     }
 
     async function uncheck(changeset_id) {
@@ -324,7 +330,7 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
             // todo
             throw "Open Osmcha for get access to reactions"
         }
-        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET")
+        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET", pageSignal)
         if (res.status === 404) {
             likeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
             dislikeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
@@ -718,11 +724,21 @@ function betterChangesetCommentForm(textarea) {
 function addRevertButton() {
     if (!location.pathname.startsWith("/changeset")) return
     if (document.querySelector("#revert_button_class")) return
+    if (document.querySelector("#changesets-filter-btn")) return
     const sidebar = document.querySelector("#sidebar_content h2")
     if (sidebar) {
         hideSearchForm()
         // sidebar.classList.add("changeset-header")
-        const changeset_id = sidebar.innerHTML.match(/([0-9]+)/)[0]
+        const changeset_id = sidebar.innerHTML.match(/([0-9]+)/)?.[0]
+        if (changeset_id === undefined) {
+            console.error("changeset_id not found in header")
+            return
+        }
+        const changeset_id2 = location.pathname.match(/changeset\/([0-9]+)/)?.[1]
+        if (changeset_id !== changeset_id2) {
+            console.error("race. skip addRevertButton()")
+            return
+        }
 
         const revertLink = document.createElement("a")
         revertLink.href = `${osm_revert_origin}/?changesets=${changeset_id}`

@@ -27,6 +27,16 @@
       "description": "rendering the direction of an object on the map"
     },
     {
+      "key": "diameter",
+      "description": "validating and rendering node diameter on the map",
+      "object_types": ["node"]
+    },
+    {
+      "key": "diameter_crown",
+      "description": "validating and rendering node crown diameter on the map",
+      "object_types": ["node"]
+    },
+    {
       "key": "camera:direction",
       "description": "rendering the direction of the surveillance camera on the map"
     },

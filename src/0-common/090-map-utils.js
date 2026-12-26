@@ -536,14 +536,14 @@ function fitBoundsWithPadding(bound, padding, maxZoom = 19) {
 const earthRadius = 6378137
 
 function drawRay(lat, lon, angle, color) {
-    const rad = (angle * Math.PI) / 180
+    const rad = (angle * PI) / 180
     const length = 7
-    const latOffset = (length * Math.cos(rad)) / earthRadius
-    const lonOffset = (length * Math.sin(rad)) / (earthRadius * Math.cos((lat * Math.PI) / 180))
+    const latOffset = (length * cos(rad)) / earthRadius
+    const lonOffset = (length * sin(rad)) / (earthRadius * cos((lat * PI) / 180))
     showActiveWay(
         [
             [lat, lon],
-            [lat + (latOffset * 180) / Math.PI, lon + (lonOffset * 180) / Math.PI],
+            [lat + (latOffset * 180) / PI, lon + (lonOffset * 180) / PI],
         ],
         color,
         false,

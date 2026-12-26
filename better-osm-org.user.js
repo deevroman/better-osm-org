@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name            Better osm.org
 // @name:ru         Better osm.org
-// @version         1.8.5
+// @version         1.8.6
 // @changelog       v1.8.5: try to search OSM profile for forum user card, right-click menu for tags,
 // @changelog       v1.8.3: support fotoshi=* tags, add lat/lon into opening_hours link
 // @changelog       v1.8.0: use red color for Overpass search results, fix sidebar jumps
@@ -92,6 +92,7 @@
 // @grant        GM_getResourceText
 // @grant        GM_addElement
 // @grant        GM.xmlHttpRequest
+// @grant        GM_xmlhttpRequest
 // @grant        GM_info
 // @grant        GM_openInTab
 // @note         for get diffs for finding deleted users
@@ -190,6 +191,7 @@
 /*global GM_addElement*/
 /*global GM_getResourceURL*/
 /*global GM_getResourceText*/
+/*global GM_xmlhttpRequest*/
 /*global GM_registerMenuCommand*/
 /*global unsafeWindow*/
 /*global exportFunction*/
@@ -219,7 +221,8 @@ const localeMap = {
 /** @type {Langs} */
 const currentLocale = Object.entries(localeMap).find(([, locales]) => locales.includes(navigator.language))?.[0] ?? "en"
 
-/** @typedef {string | ((params: Object) => string)} Translation */
+/** @typedef {{other: string, zero?: string, one?: string, two?: string, few?: string, many?: string}} PluralTranslation */
+/** @typedef {string | PluralTranslation | ((params: Object) => string)} Translation */
 /** @typedef {Record<string, Record<string, Translation>>} Translations */
 const _translations = /** @type {Record<Langs, Translations>} */ {}
 
@@ -339,7 +342,7 @@ _translations["en"] = {
         downloadAllVersions: "Download all versions",
         toggleCompactTagsDiff: "Toggle between full and compact tags diff.\nYou can also use the T key.",
         hidePreviousValue: "Click for hide previous value",
-        tagsCount: ({ count }) => `${count} tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} tag", other: "{count} tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ The line has been reversed",
@@ -466,7 +469,7 @@ _translations["en"] = {
     },
     userProfile: {
         allEditors: "All editors",
-        editorContributions: ({ editor, count }) => ` ${editor} (${count} contribution${count === 1 ? "" : "s"})`,
+        editorContributions: { one: " {editor} ({count} contribution)", other: " {editor} ({count} contributions)" },
         osmcha: " [OSMCha] ",
         usernames: "Usernames: ",
         findingBlocks: " Finding blocks... ",
@@ -660,6 +663,7 @@ _translations["en"] = {
         taginfoTag: "Taginfo: tag",
         tagHistoryNotFound: "Tag not found in available history",
         minLevelExceedsLevels: "building:min_level exceeds building:levels",
+        invalidDiameter: "diameter must be a positive number with a supported unit (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals conflicts with crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled conflicts with crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked conflicts with crossing:markings",
@@ -684,6 +688,9 @@ _translations["en"] = {
         photoBy: "Photo by {author}",
         observedBy: "Observed by {user}",
         invalidPhone: "{value} invalid phone according to libphonenumber.js",
+        phoneTooShort: "{value}: not enough digits in the phone number",
+        phoneTooLong: "{value}: too many digits in the phone number",
+        phoneInvalidLength: "{value}: phone number has an invalid length",
         invalidEmail: "{value} invalid email",
         typeOnlyForRelations: "type=* only for relations",
         suspiciousRelationType: "type={value} used < 50 times. This is probably a mistake.",
@@ -824,7 +831,7 @@ _translations["tr"] = {
         downloadAllVersions: "Tüm sürümleri indir",
         toggleCompactTagsDiff: "Tam ve kompakt etiket farkı arasında geçiş yap.\nT tuşunu da kullanabilirsiniz.",
         hidePreviousValue: "Önceki değeri gizlemek için tıklayın",
-        tagsCount: ({ count }) => `${count} etiket`,
+        tagsCount: { other: "{count} etiket" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Çizgi ters çevrilmiş",
@@ -952,7 +959,7 @@ _translations["tr"] = {
     },
     userProfile: {
         allEditors: "Tüm düzenleyiciler",
-        editorContributions: ({ editor, count }) => `${editor} (${count} katkı)`,
+        editorContributions: { other: "{editor} ({count} katkı)" },
         osmcha: " [OSMCha] ",
         usernames: "Kullanıcı adları: ",
         findingBlocks: " Engellemeler aranıyor... ",
@@ -1173,6 +1180,9 @@ _translations["tr"] = {
         photoBy: "Fotoğraf: {author}",
         observedBy: "Gözlemleyen: {user}",
         invalidPhone: "{value} libphonenumber.js'e göre geçersiz telefon numarası",
+        phoneTooShort: "{value}: telefon numarasında yeterli rakam yok",
+        phoneTooLong: "{value}: telefon numarasında çok fazla rakam var",
+        phoneInvalidLength: "{value}: telefon numarasının uzunluğu geçersiz",
         invalidEmail: "{value} geçersiz e-posta",
         typeOnlyForRelations: "type=* yalnızca ilişkiler için kullanılır",
         suspiciousRelationType: "type={value} < 50 kez kullanılmış. Bu muhtemelen bir hata.",
@@ -1313,15 +1323,7 @@ _translations["ru"] = {
         downloadAllVersions: "Скачать все версии",
         toggleCompactTagsDiff: "Переключить между полным и компактным diff тегов.\nТакже можно использовать клавишу T.",
         hidePreviousValue: "Нажмите, чтобы скрыть предыдущее значение",
-        tagsCount: ({ count }) => {
-            if (count === 1) {
-                return `${count} тег`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${count} тега`
-            }
-            return `${count} тегов`
-        },
+        tagsCount: { one: "{count} тег", few: "{count} тега", many: "{count} тегов", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: " ⓘ Линию перевернули",
@@ -1449,14 +1451,11 @@ _translations["ru"] = {
     },
     userProfile: {
         allEditors: "Все редакторы",
-        editorContributions: ({ editor, count }) => {
-            if (count === 1) {
-                return `${editor} (1 правка)`
-            }
-            if ((count < 10 || count > 20) && [2, 3, 4].includes(count % 10)) {
-                return `${editor} (${count} правок)`
-            }
-            return `${editor} (${count} правка)`
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
         },
         osmcha: " [OSMCha] ",
         usernames: "Имена пользователей: ",
@@ -1652,6 +1651,7 @@ _translations["ru"] = {
         taginfoTag: "Taginfo: тег",
         tagHistoryNotFound: "Тег не найден в доступной истории",
         minLevelExceedsLevels: "building:min_level больше building:levels",
+        invalidDiameter: "диаметр должен быть положительным числом с поддерживаемой единицей (mm, cm, m, km, ft, in)",
         conflictingCrossingSignals: "crossing=traffic_signals противоречит crossing:signals=no",
         uncontrolledCrossingWithSignals: "crossing=uncontrolled противоречит crossing:signals=yes",
         unmarkedCrossingWithMarkings: "crossing=unmarked противоречит указанной разметке crossing:markings",
@@ -1676,6 +1676,9 @@ _translations["ru"] = {
         photoBy: "Фото: {author}",
         observedBy: "Наблюдал: {user}",
         invalidPhone: "{value} некорректный номер телефона по мнению libphonenumber.js",
+        phoneTooShort: "{value}: недостаточно цифр в номере телефона",
+        phoneTooLong: "{value}: слишком много цифр в номере телефона",
+        phoneInvalidLength: "{value}: недопустимая длина номера телефона",
         invalidEmail: "{value} некорректный email",
         typeOnlyForRelations: "type=* используется только для отношений",
         suspiciousRelationType: "type={value} используется в базе меньше 50 раз. Скорее всего, это ошибка.",
@@ -1817,7 +1820,7 @@ _translations["de"] = {
         downloadAllVersions: "Alle Versionen herunterladen",
         toggleCompactTagsDiff: "Zwischen vollständigem und kompaktem Tag-Diff umschalten.\nDu kannst auch die Taste T verwenden.",
         hidePreviousValue: "Klicken, um den vorherigen Wert auszublenden",
-        tagsCount: ({ count }) => `${count} Tag${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} Tag", other: "{count} Tags" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Die Linie wurde umgedreht",
@@ -1945,7 +1948,7 @@ _translations["de"] = {
     },
     userProfile: {
         allEditors: "Alle Editoren",
-        editorContributions: ({ editor, count }) => `${editor} (${count} Bearbeitung${count === 1 ? "" : "en"})`,
+        editorContributions: { one: "{editor} ({count} Bearbeitung)", other: "{editor} ({count} Bearbeitungen)" },
         osmcha: " [OSMCha] ",
         usernames: "Benutzernamen: ",
         findingBlocks: " Sperren werden gesucht... ",
@@ -2167,6 +2170,9 @@ _translations["de"] = {
         photoBy: "Foto von {author}",
         observedBy: "Beobachtet von {user}",
         invalidPhone: "{value} ist laut libphonenumber.js keine gültige Telefonnummer",
+        phoneTooShort: "{value}: zu wenige Ziffern in der Telefonnummer",
+        phoneTooLong: "{value}: zu viele Ziffern in der Telefonnummer",
+        phoneInvalidLength: "{value}: Telefonnummer hat eine ungültige Länge",
         invalidEmail: "{value} ist keine gültige E-Mail-Adresse",
         typeOnlyForRelations: "type=* nur für Relationen",
         suspiciousRelationType: "type={value} wird seltener als 50 Mal verwendet. Das ist wahrscheinlich ein Fehler.",
@@ -2309,7 +2315,7 @@ _translations["fr"] = {
         downloadAllVersions: "Télécharger toutes les versions",
         toggleCompactTagsDiff: "Basculer entre le diff complet et compact des tags.\nVous pouvez aussi utiliser la touche T.",
         hidePreviousValue: "Cliquer pour masquer la valeur précédente",
-        tagsCount: ({ count }) => `${count} balise${count === 1 ? "" : "s"}`,
+        tagsCount: { one: "{count} balise", other: "{count} balises" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ La ligne a été inversée",
@@ -2437,7 +2443,7 @@ _translations["fr"] = {
     },
     userProfile: {
         allEditors: "Tous les éditeurs",
-        editorContributions: ({ editor, count }) => `${editor} (${count} modification${count === 1 ? "" : "s"})`,
+        editorContributions: { one: "{editor} ({count} modification)", other: "{editor} ({count} modifications)" },
         osmcha: " [OSMCha] ",
         usernames: "Noms d'utilisateur : ",
         findingBlocks: " Recherche des blocages... ",
@@ -2659,6 +2665,9 @@ _translations["fr"] = {
         photoBy: "Photo par {author}",
         observedBy: "Observé par {user}",
         invalidPhone: "{value} numéro de téléphone invalide selon libphonenumber.js",
+        phoneTooShort: "{value} : pas assez de chiffres dans le numéro de téléphone",
+        phoneTooLong: "{value} : trop de chiffres dans le numéro de téléphone",
+        phoneInvalidLength: "{value} : longueur du numéro de téléphone invalide",
         invalidEmail: "{value} e-mail invalide",
         typeOnlyForRelations: "type=* uniquement pour les relations",
         suspiciousRelationType: "type={value} est utilisé moins de 50 fois. C'est probablement une erreur.",
@@ -2797,8 +2806,7 @@ _translations["hr"] = {
         downloadAllVersions: "Preuzmi sve verzije",
         toggleCompactTagsDiff: "Prebaci između punog i sažetog diffa oznaka.\nMožete koristiti i tipku T.",
         hidePreviousValue: "Kliknite za skrivanje prethodne vrijednosti",
-        tagsCount: ({ count }) =>
-            `${count} oznak${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"}`,
+        tagsCount: { one: "{count} oznaka", few: "{count} oznake", other: "{count} oznaka" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Linija je obrnuta",
@@ -2925,8 +2933,7 @@ _translations["hr"] = {
     },
     userProfile: {
         allEditors: "Svi editori",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} izmjen${count % 10 === 1 && count % 100 !== 11 ? "a" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "e" : "a"})`,
+        editorContributions: { one: "{editor} ({count} izmjena)", few: "{editor} ({count} izmjene)", other: "{editor} ({count} izmjena)" },
         osmcha: " [OSMCha] ",
         usernames: "Korisnička imena: ",
         findingBlocks: " Traženje blokada... ",
@@ -3146,6 +3153,9 @@ _translations["hr"] = {
         photoBy: "Fotografija: {author}",
         observedBy: "Promatrao: {user}",
         invalidPhone: "{value} nije valjan broj telefona prema libphonenumber.js",
+        phoneTooShort: "{value}: premalo znamenki u broju telefona",
+        phoneTooLong: "{value}: previše znamenki u broju telefona",
+        phoneInvalidLength: "{value}: nevaljana duljina broja telefona",
         invalidEmail: "{value} nije valjana e-mail adresa",
         typeOnlyForRelations: "type=* samo za relacije",
         suspiciousRelationType: "type={value} koristi se manje od 50 puta. To je vjerojatno greška.",
@@ -3285,8 +3295,7 @@ _translations["uk"] = {
         downloadAllVersions: "Завантажити всі версії",
         toggleCompactTagsDiff: "Перемикати між повним і компактним diff тегів.\nТакож можна використати клавішу T.",
         hidePreviousValue: "Натисніть, щоб приховати попереднє значення",
-        tagsCount: ({ count }) =>
-            `${count} тег${count % 10 === 1 && count % 100 !== 11 ? "" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "и" : "ів"}`,
+        tagsCount: { one: "{count} тег", few: "{count} теги", many: "{count} тегів", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Лінію було розвернуто",
@@ -3414,8 +3423,12 @@ _translations["uk"] = {
     },
     userProfile: {
         allEditors: "Усі редактори",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} прав${count % 10 === 1 && count % 100 !== 11 ? "ка" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "ки" : "ок"})`,
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
+        },
         osmcha: " [OSMCha] ",
         usernames: "Імена користувачів: ",
         findingBlocks: " Шукаємо блокування... ",
@@ -3634,6 +3647,9 @@ _translations["uk"] = {
         photoBy: "Фото: {author}",
         observedBy: "Спостерігав: {user}",
         invalidPhone: "{value} некоректний номер телефону за версією libphonenumber.js",
+        phoneTooShort: "{value}: недостатньо цифр у номері телефону",
+        phoneTooLong: "{value}: забагато цифр у номері телефону",
+        phoneInvalidLength: "{value}: неприпустима довжина номера телефону",
         invalidEmail: "{value} некоректний email",
         typeOnlyForRelations: "type=* використовується лише для відношень",
         suspiciousRelationType: "type={value} використовується менше 50 разів. Найімовірніше, це помилка.",
@@ -3680,9 +3696,20 @@ if (Object.keys(flattenTranslations).length !== Object.keys(flattenTranslationsE
 /**
  * @param {Translation} translation
  * @param {Object|null} params
+ * @param {Langs} locale
  * @return {string}
  */
-function formatTranslation(translation, params = null) {
+function formatTranslation(translation, params = null, locale = currentLocale) {
+    if (translation && typeof translation === "object") {
+        if (typeof translation.other !== "string") {
+            throw new TypeError("Plural translations require an other form")
+        }
+        if (typeof params?.count !== "number" || !Number.isFinite(params.count)) {
+            throw new TypeError("Plural translations require a finite numeric count")
+        }
+        const category = new Intl.PluralRules(locale).select(params.count)
+        translation = translation[category] ?? translation.other
+    }
     if (typeof translation === "string") {
         if (params === null) {
             return translation
@@ -3702,7 +3729,9 @@ function formatTranslation(translation, params = null) {
  * @return {string}
  */
 function t(key, params = null) {
-    return formatTranslation(flattenTranslations[key] ?? flattenTranslationsEn[key] ?? key, params)
+    const translation = flattenTranslations[key]
+    if (translation != null) return formatTranslation(translation, params, currentLocale)
+    return formatTranslation(flattenTranslationsEn[key] ?? key, params, "en")
 }
 
 //</editor-fold>
@@ -3920,6 +3949,9 @@ const local_server = {
 }
 
 const osm_forum_origin = "https://community.openstreetmap.org"
+
+const OSM_TAGINFO_ORIGIN = "https://taginfo.openstreetmap.org"
+const OHM_TAGINFO_ORIGIN = "https://taginfo.openhistoricalmap.org"
 
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
@@ -4193,6 +4225,15 @@ const publicTransportNetworkAnalysisLink = {
 }
 
 /** @type {externalURL} */
+const osmptparserLink = {
+    name: "osmptparser-fixer",
+    url: "https://cualbondi.com/osmptparser",
+    makeURL: function ({ id }) {
+        return `${this.url}/${id}`
+    },
+}
+
+/** @type {externalURL} */
 const mapkiLink = {
     name: "Mapki history viewer",
     url: "https://osm.mapki.com/history",
@@ -4295,6 +4336,7 @@ function intoPageWithFun(obj) {
     return cloneInto(obj, getWindow(), { cloneFunctions: true })
 }
 
+// TODO а если head не прогрузился?
 const dataUser = document.querySelector("head")?.getAttribute("data-user")
 // TrickyFoxy on osm.org, OHM, OGF
 let _isDebug =
@@ -5557,10 +5599,6 @@ const configOptions = {
                     } catch (e) {
                         settingNode.dataset.atticData = "false"
                         setAtticStatus(`Attic data: not available. ${e.message || e}`, "red")
-                        if (e === "HTTP 504" || e === "HTTP 429") {
-                            checkButton.disabled = false
-                            return
-                        }
                     }
                     setStatus("checking simple query...")
                     try {
@@ -5576,6 +5614,7 @@ const configOptions = {
                         if (JSON.parse(res.responseText).elements[0]?.id !== 1) {
                             throw `response without info about node/1`
                         }
+                        settingNode.dataset.statusChecked = "true"
                         setStatus("Simple queries works", "green")
                     } catch (e) {
                         settingNode.dataset.atticData = "false"
@@ -5938,6 +5977,47 @@ GM_config.init(configOptions)
 //</editor-fold>
 
 //<editor-fold desc="svg" defaultstate="collapsed">
+
+const browseNodeSvg =
+    "data:image/svg+xml;base64," +
+    btoa(
+        '<?xml version="1.0"?>' +
+            '<svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 256 256">' +
+            '<rect width="240" height="240" stroke="#8888" fill="#fffc" stroke-width="16" ry="32" x="8" y="8"/>' +
+            '<circle cx="128" cy="128" r="024" fill="#bee6be" stroke="black" stroke-width="10"/>' +
+            "</svg>",
+    )
+
+const browseWaySvg =
+    "data:image/svg+xml;base64," +
+    btoa(
+        '<?xml version="1.0"?>' +
+            '<svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 256 256">' +
+            '<rect width="240" height="240" stroke="#8888" fill="#fffc" stroke-width="16" ry="32" x="8" y="8"/>' +
+            '<path stroke="#888" fill="none" stroke-width="16" d="M 169 058 L 057 145 L 195 199"/>' +
+            '<circle cx="169" cy="058" r="024" fill="black"/>' +
+            '<circle cx="057" cy="145" r="024" fill="black"/>' +
+            '<circle cx="195" cy="199" r="024" fill="black"/>' +
+            "</svg>",
+    )
+
+const browseRelationSvg =
+    "data:image/svg+xml;base64," +
+    btoa(
+        '<?xml version="1.0"?>' +
+            '<svg xmlns="http://www.w3.org/2000/svg" height="16" width="16" viewBox="0 0 256 256">' +
+            '<rect width="240" height="240" stroke="#8888" fill="#fffc" stroke-width="16" ry="32" x="8" y="8"/>' +
+            '<path d="M 068 068 L 196 062" stroke-width="16" stroke="#888"/>' +
+            '<path d="M 068 068 L 196 142" stroke-width="16" stroke="#888"/>' +
+            '<path d="M 068 068 L 062 196" stroke-width="16" stroke="#888"/>' +
+            '<path d="M 068 068 L 142 196" stroke-width="16" stroke="#888"/>' +
+            '<circle cx="196" cy="062" r="024" fill="black"/>' +
+            '<circle cx="196" cy="142" r="024" fill="black"/>' +
+            '<circle cx="062" cy="196" r="024" fill="black"/>' +
+            '<circle cx="142" cy="196" r="024" fill="black"/>' +
+            '<circle cx="072" cy="072" r="032" fill="#bee6be" stroke="black" stroke-width="8"/>' +
+            "</svg>",
+    )
 
 const filterIconSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -6467,6 +6547,10 @@ const abs = Math.abs
 const hypot = Math.hypot
 const cos = Math.cos
 const sin = Math.sin
+const sqrt = Math.sqrt
+const tan = Math.tan
+const atan = Math.atan
+const atan2 = Math.atan2
 const PI = Math.PI
 
 /**
@@ -6668,30 +6752,47 @@ async function abortableXmlHttpRequest(details) {
     if (details.signal) {
         // + GM API doesn't reject await GM.xmlHttpRequest. Workaround
         return await new Promise((resolve, reject) => {
-            details.onabort = () => {
-                // https://github.com/violentmonkey/violentmonkey/issues/2474
-                console.log("abort in onabort", details.url)
-                reject(new DOMException("Aborted", "AbortError"))
+            const signal = details.signal
+            // sometimes better make request for cache
+            // if (signal.aborted) {
+            //     reject(new DOMException("Aborted", "AbortError"))
+            //     return
+            // }
+            let finished = false
+            const cleanup = () => {
+                finished = true
+                signal.removeEventListener("abort", onSignalAbort)
             }
-            details.onerror = reject
-            details.ontimeout = reject
-            details.onload = resolve
-            const req = GM.xmlHttpRequest(details)
-            if (details.signal?.aborted) {
+            const onSignalAbort = () => {
+                cleanup()
                 req.abort()
                 console.log("abort", details.url)
-                reject(new DOMException("Aborted", "AbortError"))
+            }
+            details.onabort = () => {
+                cleanup()
+                reject(new DOMException(`Aborted ${details.url}`, "AbortError"))
+            }
+            details.onerror = error => {
+                cleanup()
+                reject(error)
+            }
+            details.ontimeout = error => {
+                cleanup()
+                reject(error)
+            }
+            details.onload = response => {
+                cleanup()
+                resolve(response)
+            }
+            const req = GM_xmlhttpRequest({ ...details, signal: null })
+            if (finished) {
                 return
             }
-            details.signal?.addEventListener(
-                "abort",
-                () => {
-                    req.abort()
-                    console.log("abort", details.url)
-                    reject(new DOMException("Aborted", "AbortError"))
-                },
-                { once: true },
-            )
+            if (signal.aborted) {
+                onSignalAbort()
+            } else {
+                signal.addEventListener("abort", onSignalAbort, { once: true })
+            }
         })
     } else {
         return await GM.xmlHttpRequest(details)
@@ -6988,18 +7089,15 @@ function getOverpassApiInterpreterEndpoint(query = "") {
     let apiURL = overpass_server.apiUrl
     const customServer = JSON.parse(GM_config.get("CustomOverpassInstance") ?? "")
     if (osm_server === prod_server && customServer?.URL) {
-        if (
+        const needsAtticData =
             query.includes("[date:") ||
             query.includes("[adiff:") ||
             query.includes("[diff:") ||
             query.includes("timeline(") ||
             query.includes("retro(")
-        ) {
-            if (customServer["attic-data"]) {
-                apiURL = customServer.URL
-            }
+        if (!needsAtticData || customServer["attic-data"]) {
+            apiURL = customServer.URL
         }
-        apiURL = customServer.URL
     }
     console.log("Used Overpass API", apiURL + "/interpreter")
     return apiURL + "/interpreter"
@@ -7019,7 +7117,7 @@ async function overpassRequest(query, responseType = "json", withRetry = true) {
         key: "overpass",
         minDelay: 1000,
     }
-    const url = getOverpassApiInterpreterEndpoint()
+    const url = getOverpassApiInterpreterEndpoint(query)
     const fetchImpl = withRetry ? externalFetchRetry : externalFetch
     try {
         if (overpass_server.referer) {
@@ -7070,15 +7168,15 @@ function makeDefaultBbox() {
  */
 function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
     function deg2rad(deg) {
-        return deg * (Math.PI / 180)
+        return deg * (PI / 180)
     }
 
     const R = 6371
     const dLat = deg2rad(lat2 - lat1)
     const dLon = deg2rad(lon2 - lon1)
-    const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2)
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+
+    const a = sin(dLat / 2) * sin(dLat / 2) + cos(deg2rad(lat1)) * cos(deg2rad(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+    const c = 2 * atan2(sqrt(a), sqrt(1 - a))
     return R * c
 }
 
@@ -7088,8 +7186,8 @@ function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
  * @returns {{x: number, y: number}}
  */
 function toMercator(lat, lng) {
-    const x = (earthRadius * lng * Math.PI) / 180
-    const y = earthRadius * Math.log(Math.tan((lat * Math.PI) / 180 / 2 + Math.PI / 4))
+    const x = (earthRadius * lng * PI) / 180
+    const y = earthRadius * Math.log(tan((lat * PI) / 180 / 2 + PI / 4))
     return { x, y }
 }
 
@@ -7099,8 +7197,8 @@ function toMercator(lat, lng) {
  * @returns {{lat: number, lng: number}}
  */
 function fromMercator(x, y) {
-    const lat = ((2 * Math.atan(Math.exp(y / earthRadius)) - Math.PI / 2) * 180) / Math.PI
-    const lng = ((x / earthRadius) * 180) / Math.PI
+    const lat = ((2 * atan(Math.exp(y / earthRadius)) - PI / 2) * 180) / PI
+    const lng = ((x / earthRadius) * 180) / PI
     return { lat, lng }
 }
 
@@ -7117,12 +7215,12 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
     const { x: x1, y: y1 } = toMercator(lat1, lon1)
     const { x: x2, y: y2 } = toMercator(lat2, lon2)
 
-    const angleRad = (angleDeg * Math.PI) / 180
+    const angleRad = (angleDeg * PI) / 180
 
     const dx = y2 - y1
     const dy = x2 - x1
 
-    const segmentLength = Math.sqrt(dx * dx + dy * dy)
+    const segmentLength = sqrt(dx * dx + dy * dy)
 
     const ndx = dx / segmentLength
     const ndy = dy / segmentLength
@@ -7130,8 +7228,8 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
     const scaledDx = ndx * lengthMeters
     const scaledDy = ndy * lengthMeters
 
-    const rotatedDx = scaledDx * Math.cos(angleRad) - scaledDy * Math.sin(angleRad)
-    const rotatedDy = scaledDx * Math.sin(angleRad) + scaledDy * Math.cos(angleRad)
+    const rotatedDx = scaledDx * cos(angleRad) - scaledDy * sin(angleRad)
+    const rotatedDy = scaledDx * sin(angleRad) + scaledDy * cos(angleRad)
 
     const { lat: lat, lng: lon } = fromMercator(x1 + rotatedDy, y1 + rotatedDx)
     return { lat: lat, lon: lon }
@@ -7144,7 +7242,7 @@ function rotateSegment(lat1, lon1, lat2, lon2, angleDeg, lengthMeters) {
  */
 function ringArea(points) {
     const RADIUS = 6378137
-    const rad = coord => (coord * Math.PI) / 180
+    const rad = coord => (coord * PI) / 180
 
     let p1
     let p2
@@ -7172,7 +7270,7 @@ function ringArea(points) {
             p1 = points[lowerIndex]
             p2 = points[middleIndex]
             p3 = points[upperIndex]
-            area += (rad(p3.lon) - rad(p1.lon)) * Math.sin(rad(p2.lat))
+            area += (rad(p3.lon) - rad(p1.lon)) * sin(rad(p2.lat))
         }
         area = (area * RADIUS * RADIUS) / 2
     }
@@ -7786,14 +7884,14 @@ function fitBoundsWithPadding(bound, padding, maxZoom = 19) {
 const earthRadius = 6378137
 
 function drawRay(lat, lon, angle, color) {
-    const rad = (angle * Math.PI) / 180
+    const rad = (angle * PI) / 180
     const length = 7
-    const latOffset = (length * Math.cos(rad)) / earthRadius
-    const lonOffset = (length * Math.sin(rad)) / (earthRadius * Math.cos((lat * Math.PI) / 180))
+    const latOffset = (length * cos(rad)) / earthRadius
+    const lonOffset = (length * sin(rad)) / (earthRadius * cos((lat * PI) / 180))
     showActiveWay(
         [
             [lat, lon],
-            [lat + (latOffset * 180) / Math.PI, lon + (lonOffset * 180) / Math.PI],
+            [lat + (latOffset * 180) / PI, lon + (lonOffset * 180) / PI],
         ],
         color,
         false,
@@ -8246,6 +8344,180 @@ function isPointInBbox(p, a, b) {
          && p.lon + EPS >= min(a.lon, b.lon)
          && p.lat <= max(a.lat, b.lat) + EPS
          && p.lat + EPS >= min(a.lat, b.lat)
+}
+
+//</editor-fold>
+
+//<editor-fold desc="diff-algorithm" defaultstate="collapsed">
+
+/**
+ * Get editorial prescription via modified Levenshtein distance finding algorithm
+ * @template T
+ * @param {T[]} arg_a
+ * @param {T[]} arg_b
+ * @param {number} one_replace_cost
+ * @return {[T, T][]}
+ */
+function arraysDiff(arg_a, arg_b, one_replace_cost = 2) {
+    const isRelation = arg_a.length && Object.prototype.hasOwnProperty.call(arg_a[0], "role")
+
+    let a = arg_a.map(i => JSON.stringify(i))
+    let b = arg_b.map(i => JSON.stringify(i))
+    const dp = []
+    for (let i = 0; i < a.length + 1; i++) {
+        dp[i] = new Uint32Array(b.length + 1)
+    }
+
+    for (let i = 0; i <= a.length; i++) {
+        dp[i][0] = i
+    }
+
+    for (let i = 0; i <= b.length; i++) {
+        dp[0][i] = i
+    }
+
+    const min = Math.min // fuck Tampermonkey
+    // for some fucking reason every math.min call goes through TM wrapper code
+    // that is not optimized by the JIT compiler
+    if (isRelation) {
+        for (let i = 1; i <= a.length; i++) {
+            for (let j = 1; j <= b.length; j++) {
+                const del_cost = dp[i - 1][j]
+                const ins_cost = dp[i][j - 1]
+                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
+                const replace_role_cost =
+                    dp[i - 1][j - 1] +
+                    (!(arg_a[i - 1].type === arg_b[j - 1].type && arg_a[i - 1].ref === arg_b[j - 1].ref) ||
+                        arg_a[i - 1].role === arg_b[j - 1].role) *
+                        one_replace_cost
+                dp[i][j] = min(min(del_cost, ins_cost) + 1, min(replace_cost, replace_role_cost))
+            }
+        }
+    } else {
+        for (let i = 1; i <= a.length; i++) {
+            for (let j = 1; j <= b.length; j++) {
+                const del_cost = dp[i - 1][j]
+                const ins_cost = dp[i][j - 1]
+                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
+                dp[i][j] = min(min(del_cost, ins_cost) + 1, replace_cost)
+            }
+        }
+    }
+
+    a = a.map(i => JSON.parse(i))
+    b = b.map(i => JSON.parse(i))
+
+    const answer = []
+    let i = a.length
+    let j = b.length
+
+    while (true) {
+        if (i === 0 || j === 0) {
+            if (i === 0 && j === 0) {
+                break
+            } else if (i === 0) {
+                answer.push([null, b[j - 1]])
+                j = j - 1
+                continue
+            } else {
+                answer.push([a[i - 1], null])
+                i = i - 1
+                continue
+            }
+        }
+
+        const del_cost = dp[i - 1][j]
+        const ins_cost = dp[i][j - 1]
+        let replace_cost = dp[i - 1][j - 1] + (JSON.stringify(a[i - 1]) !== JSON.stringify(b[j - 1])) * one_replace_cost
+        if (isRelation) {
+            replace_cost = min(
+                replace_cost,
+                dp[i - 1][j - 1] +
+                    (!(a[i - 1].type === b[j - 1].type && a[i - 1].ref === b[j - 1].ref) || a[i - 1].role === b[j - 1].role) *
+                        one_replace_cost,
+            )
+        }
+
+        if (del_cost <= ins_cost && del_cost + 1 <= replace_cost) {
+            answer.push([a[i - 1], null])
+            i = i - 1
+        } else if (ins_cost <= del_cost && ins_cost + 1 <= replace_cost) {
+            answer.push([null, b[j - 1]])
+            j = j - 1
+        } else {
+            answer.push([a[i - 1], b[j - 1]])
+            i = i - 1
+            j = j - 1
+        }
+    }
+    const result = answer.toReversed()
+    if (isRelation) {
+        return result
+    }
+
+    function insideArray(i) {
+        return i >= 0 && i < result.length
+    }
+
+    let step = -1
+
+    for (let iter = 0; iter < 2; iter++) {
+        step *= -1
+        for (let i = step > 0 ? 0 : result.length - 1; step > 0 ? i < result.length : i >= 0; i += step) {
+            if (result[i][0] === result[i][1]) {
+                continue
+            }
+            if (result[i][0] !== null && result[i][1] !== null) {
+                continue
+            }
+            const a_or_b = result[i][0] === null ? 0 : 1
+            const opposite = 1 - a_or_b
+            let j = i
+            let was_merged = false
+            while (true) {
+                while (insideArray(j) && result[j][a_or_b] === null) {
+                    j += step
+                }
+                if (!insideArray(j)) {
+                    break
+                }
+
+                let try_i = i
+                let try_j = j
+                while (
+                    insideArray(try_j) &&
+                    result[try_i][opposite] === result[try_j][opposite] &&
+                    result[try_j][a_or_b] === result[try_j][opposite]
+                ) {
+                    try_i += step
+                    try_j += step
+                }
+                if (!insideArray(try_j) || result[try_j][a_or_b] === null) {
+                    was_merged = true
+                    while (insideArray(j) && result[i][opposite] === result[j][opposite] && result[j][a_or_b] === result[j][opposite]) {
+                        result[i][a_or_b] = result[j][a_or_b]
+                        result[j][a_or_b] = null
+                        i += step
+                        j += step
+                    }
+                } else {
+                    break
+                }
+            }
+            i = j - step
+        }
+    }
+    return result
+}
+
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {number} one_replace_cost
+ * @return {[string,string][]}
+ */
+function stringsDiff(a, b, one_replace_cost = 2) {
+    return arraysDiff(Array.from(a), Array.from(b), one_replace_cost)
 }
 
 //</editor-fold>
@@ -8925,13 +9197,13 @@ const restrictionColors = {
 }
 
 const restrictionsImagesPrefix =
-    "https://raw.githubusercontent.com/deevroman/better-osm-org/ad552f9f3a3d7a11a1448686fc0ccc164905bf62/misc/assets/icons/restrictions/"
+    "https://raw.githubusercontent.com/deevroman/better-osm-org/dd4bc59878efe8833d65ddd88cc1af90d47922e4/misc/assets/icons/restrictions/"
 // prettier-ignore
 const restrictionsSignImages = {
-    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a.svg",
-    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b.svg",
+    no_left_turn:       restrictionsImagesPrefix + "France_road_sign_B2a_better.svg",
+    no_right_turn:      restrictionsImagesPrefix + "France_road_sign_B2b_better.svg",
     no_straight_on:     restrictionsImagesPrefix + "MUTCD_R3-27.svg",
-    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c.svg",
+    no_u_turn:          restrictionsImagesPrefix + "France_road_sign_B2c_better.svg",
     only_right_turn:    restrictionsImagesPrefix + "France_road_sign_B21c1.svg",
     only_left_turn:     restrictionsImagesPrefix + "France_road_sign_B21c2.svg",
     only_straight_on:   restrictionsImagesPrefix + "France_road_sign_B21b.svg",
@@ -8946,8 +9218,8 @@ function azimuth(lat1, lon1, lat2, lon2) {
     const dx = p2.x - p1.x
     const dy = p2.y - p1.y
 
-    const angleRad = Math.atan2(dx, dy)
-    const angleDeg = (angleRad * 180) / Math.PI
+    const angleRad = atan2(dx, dy)
+    const angleDeg = (angleRad * 180) / PI
 
     return (angleDeg + 360) % 360
 }
@@ -9617,6 +9889,7 @@ async function getOsmchaToken() {
 }
 
 function addOsmchaButtons(changeset_id, reactionsContainer) {
+    const pageSignal = getAbortController().signal
     // https://osmcha.org/api/v1/tags/
     const osmchaTags = [
         {
@@ -9666,16 +9939,21 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
     const likeTitle = t("changesetPageFixes.osmchaReviewLike")
     const dislikeTitle = t("changesetPageFixes.osmchaReviewDislike")
 
-    async function osmchaRequest(url, method) {
-        console.debug(`osmchaRequest(${url}, ${method})`)
-        return await externalFetchRetry({
-            url: url,
-            headers: {
-                Authorization: "Token " + (await getOsmchaToken()),
-            },
-            method: method,
-            responseType: "json",
-        })
+    async function osmchaRequest(url, method, signal) {
+        try {
+            console.time(`osmchaRequest(${url}, ${method})`)
+            return await externalFetchRetry({
+                url: url,
+                headers: {
+                    Authorization: "Token " + (await getOsmchaToken()),
+                },
+                method: method,
+                responseType: "json",
+                ...(signal ? { signal } : {}),
+            })
+        } finally {
+            console.timeEnd(`osmchaRequest(${url}, ${method})`)
+        }
     }
 
     async function uncheck(changeset_id) {
@@ -9756,7 +10034,7 @@ function addOsmchaButtons(changeset_id, reactionsContainer) {
             // todo
             throw "Open Osmcha for get access to reactions"
         }
-        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET")
+        const res = await osmchaRequest(`${osmcha_server_origin}/api/v1/changesets/${changeset_id}/`, "GET", pageSignal)
         if (res.status === 404) {
             likeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
             dislikeImg.title = t("changesetPageFixes.osmchaChangesetNotFoundTitle")
@@ -10150,11 +10428,21 @@ function betterChangesetCommentForm(textarea) {
 function addRevertButton() {
     if (!location.pathname.startsWith("/changeset")) return
     if (document.querySelector("#revert_button_class")) return
+    if (document.querySelector("#changesets-filter-btn")) return
     const sidebar = document.querySelector("#sidebar_content h2")
     if (sidebar) {
         hideSearchForm()
         // sidebar.classList.add("changeset-header")
-        const changeset_id = sidebar.innerHTML.match(/([0-9]+)/)[0]
+        const changeset_id = sidebar.innerHTML.match(/([0-9]+)/)?.[0]
+        if (changeset_id === undefined) {
+            console.error("changeset_id not found in header")
+            return
+        }
+        const changeset_id2 = location.pathname.match(/changeset\/([0-9]+)/)?.[1]
+        if (changeset_id !== changeset_id2) {
+            console.error("race. skip addRevertButton()")
+            return
+        }
 
         const revertLink = document.createElement("a")
         revertLink.href = `${osm_revert_origin}/?changesets=${changeset_id}`
@@ -11250,7 +11538,7 @@ async function updateUserInfo(username) {
     }
     if (!userInfo.infoFromApiNotFound) {
         if (!firstChangesetID) {
-            throw `User "${username}" was deleted`
+            throw new Error(`User "${username}" was deleted`)
         }
     }
     userInfo["description"] = ""
@@ -11418,7 +11706,7 @@ function getWaynodesCentroid(wayNodes) {
 
 function getBboxAroundPoint(lat, lng, halfSizeMeters) {
     const dLat = halfSizeMeters / 111320
-    const dLng = halfSizeMeters / (111320 * Math.cos((lat * Math.PI) / 180))
+    const dLng = halfSizeMeters / (111320 * cos((lat * PI) / 180))
     return [lng - dLng, lat - dLat, lng + dLng, lat + dLat].join(",")
 }
 
@@ -11616,7 +11904,7 @@ async function setupClickableMap() {
         intoPageWithFun(() => {
             skipClick =
                 document.querySelector("#map-context-menu")?.checkVisibility() ||
-                document.querySelector(".dropdown-menu.show") ||
+                document.querySelector("header .dropdown-menu.show") !== null ||
                 window.getSelection().type === "Range"
         }),
     )
@@ -12066,7 +12354,7 @@ function tryReloadSidebar() {
 function addTimebackButton(timestamp) {
     try {
         let timeSource = "note creation date"
-        const noteText = document.querySelector(".overflow-hidden")?.textContent
+        const noteText = document.querySelector("#sidebar .overflow-hidden")?.textContent
         const mapsmeDate = noteText?.match(/OSM data version: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)/)
         if (mapsmeDate) {
             timestamp = mapsmeDate[1]
@@ -12313,7 +12601,7 @@ function addResolveNotesButton() {
             elem.title = makeUsernameTitle(info)
         })
     })
-    externalizeLinks(document.querySelectorAll(".overflow-hidden a"))
+    externalizeLinks(document.querySelectorAll("#sidebar .overflow-hidden a"))
 
     makeTimesSwitchable()
 
@@ -12851,6 +13139,216 @@ function setupSpyGlassButtons() {
 
 //<editor-fold desc="gpx-filter" defaultstate="collapsed">
 
+async function gpxFilterOnClick(filters) {
+    let bbox
+    const prevTracksList = document.getElementById("tracks-list")
+
+    const bounds = await getMapBounds()
+    const lat1 = bounds.getNorthWest().lat
+    const lng1 = bounds.getNorthWest().lng
+    const lat2 = bounds.getSouthEast().lat
+    const lng2 = bounds.getSouthEast().lng
+
+    const tracksList = document.createElement("div")
+    tracksList.id = "tracks-list"
+    filters.after(tracksList)
+    let serverTimeSum = 0.0
+
+    try {
+        let cursor = null
+        for (let page = 0; page < 100; page++) {
+            console.log("Tracks page #" + page)
+            filters.style.cursor = "progress"
+            filters.setAttribute("disabled", true)
+            const headers = {}
+            const token = extractOauthToken()
+            if (token) {
+                headers["Authorization"] = "Bearer " + token
+            }
+            const url =
+                page === 0
+                    ? osm_server.url +
+                      "/api/0.6/trackpoints?" +
+                      new URLSearchParams({
+                          bbox: [lng1, lat2, lng2, lat1].join(","),
+                      })
+                    : cursor
+            const response = await fetchRetry(url, { headers })
+            const responseText = await response.text()
+            if (response.status !== 200) {
+                alert(t("gpxFilter.downloadFailed", { error: responseText }))
+                throw responseText
+            }
+            let time = parseFloat(response.headers.get("x-runtime"))
+            console.debug(`Page #${page}: ${time}s`)
+            serverTimeSum += time
+            const link = response.headers.get("link")
+            if (link) {
+                cursor = link.split(";")[0].slice(1, -1)
+            } else {
+                cursor = null
+            }
+            if (page === 0) {
+                prevTracksList?.remove()
+            }
+            try {
+                bbox?.remove()
+                bbox = getWindow()
+                    .L.rectangle(
+                        intoPage([
+                            [lat1, lng1],
+                            [lat2, lng2],
+                        ]),
+                        intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
+                    )
+                    .addTo(getMap())
+            } catch (e) {
+                console.error(e)
+            }
+
+            const tracks = new DOMParser().parseFromString(responseText, "text/html")
+
+            const countAllTrackPoints = tracks.querySelectorAll("trkpt").length
+            console.log(`Tracks points: ${countAllTrackPoints}`)
+
+            const goodTracks = tracks.querySelectorAll("trk:has(url)")
+            console.log(`Tracks with URL: ${goodTracks.length}`)
+
+            goodTracks.forEach(trk => {
+                const trackInfo = document.createElement("a")
+                const name = trk.querySelector("name").textContent
+                const desc = trk.querySelector("desc").textContent
+                const url = trk.querySelector("url").textContent
+                const [, username, trackID] = url.match(/\/user\/([^/]+)\/traces\/([0-9]+)/)
+                trackInfo.setAttribute("href", url)
+                trackInfo.setAttribute("target", "_blank")
+                trackInfo.style.display = "block"
+                trackInfo.textContent = decodeURI(username) + "#" + trackID
+                trackInfo.title = `${name}\n\n${desc}`
+                trackInfo.onmouseenter = () => {
+                    bbox?.remove()
+                    bbox = getWindow()
+                        .L.rectangle(
+                            intoPage([
+                                [lat1, lng1],
+                                [lat2, lng2],
+                            ]),
+                            intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
+                        )
+                        .addTo(getMap())
+
+                    const trackForDisplay = document.implementation.createDocument(null, "gpx")
+                    trackForDisplay.documentElement.appendChild(trk)
+                    cleanAllObjects()
+                    displayGPXTrack(trackForDisplay, "rgb(255,0,47)")
+                }
+                trackInfo.onclick = e => {
+                    if (!e.altKey) {
+                        return
+                    }
+                    fitBounds([
+                        [trackMetadata.min_lat, trackMetadata.min_lon],
+                        [trackMetadata.max_lat, trackMetadata.max_lon],
+                    ])
+                }
+                tracksList.appendChild(trackInfo)
+
+                const downloadBtn = document.createElement("span")
+                downloadBtn.textContent = "📥"
+                downloadBtn.style.position = "absolute"
+                downloadBtn.style.marginLeft = "-1.5em"
+                downloadBtn.style.filter = "grayscale(1)"
+                downloadBtn.addEventListener(
+                    "mouseenter",
+                    async () => {
+                        downloadBtn.style.cursor = "progress"
+                        downloadBtn.style.filter = ""
+
+                        const res = await externalFetchRetry({
+                            url: `${osm_server.url}/traces/${trackID}/data`,
+                            responseType: "blob",
+                        })
+                        if (res.status !== 200) {
+                            console.error(`Track #${trackID} not download:`, res.status)
+                            return
+                        }
+                        const contentType = res.response.type
+                        let xml
+                        if (contentType === "application/gpx+xml") {
+                            xml = new DOMParser().parseFromString(await res.response.text(), "application/xml")
+                        } else if (contentType === "application/gzip") {
+                            xml = new DOMParser().parseFromString(await (await decompressBlob(res.response)).text(), "application/xml")
+                        } else if (contentType === "application/x-bzip2") {
+                            // fuck Tampermonkey, structuredClone for TM
+                            xml = new DOMParser().parseFromString(
+                                new TextDecoder().decode(bz2.decompress(structuredClone(await res.response.bytes()))),
+                                "application/xml",
+                            )
+                        } else {
+                            throw `Unknown track #${trackID} format: ` + contentType
+                        }
+                        cleanAllObjects()
+                        displayGPXTrack(xml, "rgb(255,0,47)")
+
+                        function hoverHandler() {
+                            bbox?.remove()
+                            bbox = getWindow()
+                                .L.rectangle(
+                                    intoPage([
+                                        [lat1, lng1],
+                                        [lat2, lng2],
+                                    ]),
+                                    intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
+                                )
+                                .addTo(getMap())
+
+                            cleanAllObjects()
+                            displayGPXTrack(xml, "rgb(255,0,47)")
+                        }
+
+                        trackInfo.onmouseenter = hoverHandler
+                        downloadBtn.onmouseenter = hoverHandler
+
+                        downloadBtn.textContent = "⧈"
+                        insertSvg(downloadBtn, "fitToObject")
+                        downloadBtn.style.cursor = "pointer"
+                        downloadBtn.title = t("gpxFilter.clickToZoomTrack")
+                        downloadBtn.onclick = () => {
+                            fitBounds([
+                                [trackMetadata.min_lat, trackMetadata.min_lon],
+                                [trackMetadata.max_lat, trackMetadata.max_lon],
+                            ])
+                        }
+                    },
+                    { once: true },
+                )
+                trackInfo.before(downloadBtn)
+            })
+
+            const hr = document.createElement("hr")
+            hr.style.margin = "unset"
+            tracksList.appendChild(hr)
+            if (countAllTrackPoints === 0 || cursor === null) {
+                break
+            }
+        }
+    } finally {
+        filters.style.cursor = "pointer"
+        filters.removeAttribute("disabled")
+        console.log(`${serverTimeSum}s`)
+    }
+    bbox?.remove()
+    bbox = getWindow()
+        .L.rectangle(
+            intoPage([
+                [lat1, lng1],
+                [lat2, lng2],
+            ]),
+            intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
+        )
+        .addTo(getMap())
+}
+
 function addGPXFiltersButtons() {
     if (document.getElementById("gpx-filter")) {
         return
@@ -12863,197 +13361,7 @@ function addGPXFiltersButtons() {
     filters.id = "gpx-filter"
     filters.style.cursor = "pointer"
 
-    let bbox
-
-    filters.onclick = async () => {
-        const prevTracksList = document.getElementById("tracks-list")
-
-        const bounds = await getMapBounds()
-        const lat1 = bounds.getNorthWest().lat
-        const lng1 = bounds.getNorthWest().lng
-        const lat2 = bounds.getSouthEast().lat
-        const lng2 = bounds.getSouthEast().lng
-
-        const tracksList = document.createElement("div")
-        tracksList.id = "tracks-list"
-        filters.after(tracksList)
-
-        try {
-            for (let page = 0; page < 100; page++) {
-                console.log("Tracks page #" + page)
-                filters.style.cursor = "progress"
-                filters.setAttribute("disabled", true)
-                const response = await externalFetchRetry({
-                    url:
-                        osm_server.url +
-                        "/api/0.6/trackpoints?" +
-                        new URLSearchParams({
-                            bbox: [lng1, lat2, lng2, lat1].join(","),
-                            page: page,
-                        }),
-                })
-                if (response.status !== 200) {
-                    alert(t("gpxFilter.downloadFailed", { error: response.responseText }))
-                    throw response.responseText
-                }
-                if (page === 0) {
-                    prevTracksList?.remove()
-                }
-                try {
-                    bbox?.remove()
-                    bbox = getWindow()
-                        .L.rectangle(
-                            intoPage([
-                                [lat1, lng1],
-                                [lat2, lng2],
-                            ]),
-                            intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
-                        )
-                        .addTo(getMap())
-                } catch (e) {
-                    console.error(e)
-                }
-
-                const tracks = new DOMParser().parseFromString(response.responseText, "text/html")
-
-                const countAllTrackPoints = tracks.querySelectorAll("trkpt").length
-                console.log(`Tracks points: ${countAllTrackPoints}`)
-
-                const goodTracks = tracks.querySelectorAll("trk:has(url)")
-                console.log(`Tracks with URL: ${goodTracks.length}`)
-
-                goodTracks.forEach(trk => {
-                    const trackInfo = document.createElement("a")
-                    const name = trk.querySelector("name").textContent
-                    const desc = trk.querySelector("desc").textContent
-                    const url = trk.querySelector("url").textContent
-                    const [, username, trackID] = url.match(/\/user\/([^/]+)\/traces\/([0-9]+)/)
-                    trackInfo.setAttribute("href", url)
-                    trackInfo.setAttribute("target", "_blank")
-                    trackInfo.style.display = "block"
-                    trackInfo.textContent = decodeURI(username) + "#" + trackID
-                    trackInfo.title = `${name}\n\n${desc}`
-                    trackInfo.onmouseenter = () => {
-                        bbox?.remove()
-                        bbox = getWindow()
-                            .L.rectangle(
-                                intoPage([
-                                    [lat1, lng1],
-                                    [lat2, lng2],
-                                ]),
-                                intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
-                            )
-                            .addTo(getMap())
-
-                        const trackForDisplay = document.implementation.createDocument(null, "gpx")
-                        trackForDisplay.documentElement.appendChild(trk)
-                        cleanAllObjects()
-                        displayGPXTrack(trackForDisplay, "rgb(255,0,47)")
-                    }
-                    trackInfo.onclick = e => {
-                        if (!e.altKey) {
-                            return
-                        }
-                        fitBounds([
-                            [trackMetadata.min_lat, trackMetadata.min_lon],
-                            [trackMetadata.max_lat, trackMetadata.max_lon],
-                        ])
-                    }
-                    tracksList.appendChild(trackInfo)
-
-                    const downloadBtn = document.createElement("span")
-                    downloadBtn.textContent = "📥"
-                    downloadBtn.style.position = "absolute"
-                    downloadBtn.style.marginLeft = "-1.5em"
-                    downloadBtn.style.filter = "grayscale(1)"
-                    downloadBtn.addEventListener(
-                        "mouseenter",
-                        async () => {
-                            downloadBtn.style.cursor = "progress"
-                            downloadBtn.style.filter = ""
-
-                            const res = await externalFetchRetry({
-                                url: `${osm_server.url}/traces/${trackID}/data`,
-                                responseType: "blob",
-                            })
-                            if (res.status !== 200) {
-                                console.error(`Track #${trackID} not download:`, res.status)
-                                return
-                            }
-                            const contentType = res.response.type
-                            let xml
-                            if (contentType === "application/gpx+xml") {
-                                xml = new DOMParser().parseFromString(await res.response.text(), "application/xml")
-                            } else if (contentType === "application/gzip") {
-                                xml = new DOMParser().parseFromString(await (await decompressBlob(res.response)).text(), "application/xml")
-                            } else if (contentType === "application/x-bzip2") {
-                                // fuck Tampermonkey, structuredClone for TM
-                                xml = new DOMParser().parseFromString(
-                                    new TextDecoder().decode(bz2.decompress(structuredClone(await res.response.bytes()))),
-                                    "application/xml",
-                                )
-                            } else {
-                                throw `Unknown track #${trackID} format: ` + contentType
-                            }
-                            cleanAllObjects()
-                            displayGPXTrack(xml, "rgb(255,0,47)")
-
-                            function hoverHandler() {
-                                bbox?.remove()
-                                bbox = getWindow()
-                                    .L.rectangle(
-                                        intoPage([
-                                            [lat1, lng1],
-                                            [lat2, lng2],
-                                        ]),
-                                        intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
-                                    )
-                                    .addTo(getMap())
-
-                                cleanAllObjects()
-                                displayGPXTrack(xml, "rgb(255,0,47)")
-                            }
-                            trackInfo.onmouseenter = hoverHandler
-                            downloadBtn.onmouseenter = hoverHandler
-
-                            downloadBtn.textContent = "⧈"
-                            insertSvg(downloadBtn, "fitToObject")
-                            downloadBtn.style.cursor = "pointer"
-                            downloadBtn.title = t("gpxFilter.clickToZoomTrack")
-                            downloadBtn.onclick = () => {
-                                fitBounds([
-                                    [trackMetadata.min_lat, trackMetadata.min_lon],
-                                    [trackMetadata.max_lat, trackMetadata.max_lon],
-                                ])
-                            }
-                        },
-                        { once: true },
-                    )
-                    trackInfo.before(downloadBtn)
-                })
-
-                const hr = document.createElement("hr")
-                hr.style.margin = "unset"
-                tracksList.appendChild(hr)
-                if (countAllTrackPoints === 0) {
-                    break
-                }
-            }
-        } finally {
-            filters.style.cursor = "pointer"
-            filters.removeAttribute("disabled")
-        }
-        bbox?.remove()
-        bbox = getWindow()
-            .L.rectangle(
-                intoPage([
-                    [lat1, lng1],
-                    [lat2, lng2],
-                ]),
-                intoPage({ color: "red", weight: 2, fillOpacity: 0, dashArray: "10, 10" }),
-            )
-            .addTo(getMap())
-    }
+    filters.onclick = async () => await gpxFilterOnClick(filters)
 
     filters.textContent = " 🔍"
     filters.title = t("gpxFilter.showGpxTracks")
@@ -13061,7 +13369,7 @@ function addGPXFiltersButtons() {
 }
 
 function setupGPXFiltersButtons() {
-    if (isOGFServer()) {
+    if (isOGFServer() || isOHMServer()) {
         return
     }
     if (document.getElementById("map")) {
@@ -14378,8 +14686,8 @@ function tile2lon(x, z) {
 }
 
 function tile2lat(y, z) {
-    const n = Math.PI - (2 * Math.PI * y) / Math.pow(2, z)
-    return r2d * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))
+    const n = PI - (2 * PI * y) / Math.pow(2, z)
+    return r2d * atan(0.5 * (Math.exp(n) - Math.exp(-n)))
 }
 
 function tileToBBOX(tile) {
@@ -15839,180 +16147,6 @@ function setupSatelliteLayers() {
 
 //</editor-fold>
 
-//<editor-fold desc="diff-algorithm" defaultstate="collapsed">
-
-/**
- * Get editorial prescription via modified Levenshtein distance finding algorithm
- * @template T
- * @param {T[]} arg_a
- * @param {T[]} arg_b
- * @param {number} one_replace_cost
- * @return {[T, T][]}
- */
-function arraysDiff(arg_a, arg_b, one_replace_cost = 2) {
-    const isRelation = arg_a.length && Object.prototype.hasOwnProperty.call(arg_a[0], "role")
-
-    let a = arg_a.map(i => JSON.stringify(i))
-    let b = arg_b.map(i => JSON.stringify(i))
-    const dp = []
-    for (let i = 0; i < a.length + 1; i++) {
-        dp[i] = new Uint32Array(b.length + 1)
-    }
-
-    for (let i = 0; i <= a.length; i++) {
-        dp[i][0] = i
-    }
-
-    for (let i = 0; i <= b.length; i++) {
-        dp[0][i] = i
-    }
-
-    const min = Math.min // fuck Tampermonkey
-    // for some fucking reason every math.min call goes through TM wrapper code
-    // that is not optimized by the JIT compiler
-    if (isRelation) {
-        for (let i = 1; i <= a.length; i++) {
-            for (let j = 1; j <= b.length; j++) {
-                const del_cost = dp[i - 1][j]
-                const ins_cost = dp[i][j - 1]
-                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
-                const replace_role_cost =
-                    dp[i - 1][j - 1] +
-                    (!(arg_a[i - 1].type === arg_b[j - 1].type && arg_a[i - 1].ref === arg_b[j - 1].ref) ||
-                        arg_a[i - 1].role === arg_b[j - 1].role) *
-                        one_replace_cost
-                dp[i][j] = min(min(del_cost, ins_cost) + 1, min(replace_cost, replace_role_cost))
-            }
-        }
-    } else {
-        for (let i = 1; i <= a.length; i++) {
-            for (let j = 1; j <= b.length; j++) {
-                const del_cost = dp[i - 1][j]
-                const ins_cost = dp[i][j - 1]
-                const replace_cost = dp[i - 1][j - 1] + (a[i - 1] !== b[j - 1]) * one_replace_cost // replacement is not very desirable
-                dp[i][j] = min(min(del_cost, ins_cost) + 1, replace_cost)
-            }
-        }
-    }
-
-    a = a.map(i => JSON.parse(i))
-    b = b.map(i => JSON.parse(i))
-
-    const answer = []
-    let i = a.length
-    let j = b.length
-
-    while (true) {
-        if (i === 0 || j === 0) {
-            if (i === 0 && j === 0) {
-                break
-            } else if (i === 0) {
-                answer.push([null, b[j - 1]])
-                j = j - 1
-                continue
-            } else {
-                answer.push([a[i - 1], null])
-                i = i - 1
-                continue
-            }
-        }
-
-        const del_cost = dp[i - 1][j]
-        const ins_cost = dp[i][j - 1]
-        let replace_cost = dp[i - 1][j - 1] + (JSON.stringify(a[i - 1]) !== JSON.stringify(b[j - 1])) * one_replace_cost
-        if (isRelation) {
-            replace_cost = min(
-                replace_cost,
-                dp[i - 1][j - 1] +
-                    (!(a[i - 1].type === b[j - 1].type && a[i - 1].ref === b[j - 1].ref) || a[i - 1].role === b[j - 1].role) *
-                        one_replace_cost,
-            )
-        }
-
-        if (del_cost <= ins_cost && del_cost + 1 <= replace_cost) {
-            answer.push([a[i - 1], null])
-            i = i - 1
-        } else if (ins_cost <= del_cost && ins_cost + 1 <= replace_cost) {
-            answer.push([null, b[j - 1]])
-            j = j - 1
-        } else {
-            answer.push([a[i - 1], b[j - 1]])
-            i = i - 1
-            j = j - 1
-        }
-    }
-    const result = answer.toReversed()
-    if (isRelation) {
-        return result
-    }
-
-    function insideArray(i) {
-        return i >= 0 && i < result.length
-    }
-
-    let step = -1
-
-    for (let iter = 0; iter < 2; iter++) {
-        step *= -1
-        for (let i = step > 0 ? 0 : result.length - 1; step > 0 ? i < result.length : i >= 0; i += step) {
-            if (result[i][0] === result[i][1]) {
-                continue
-            }
-            if (result[i][0] !== null && result[i][1] !== null) {
-                continue
-            }
-            const a_or_b = result[i][0] === null ? 0 : 1
-            const opposite = 1 - a_or_b
-            let j = i
-            let was_merged = false
-            while (true) {
-                while (insideArray(j) && result[j][a_or_b] === null) {
-                    j += step
-                }
-                if (!insideArray(j)) {
-                    break
-                }
-
-                let try_i = i
-                let try_j = j
-                while (
-                    insideArray(try_j) &&
-                    result[try_i][opposite] === result[try_j][opposite] &&
-                    result[try_j][a_or_b] === result[try_j][opposite]
-                ) {
-                    try_i += step
-                    try_j += step
-                }
-                if (!insideArray(try_j) || result[try_j][a_or_b] === null) {
-                    was_merged = true
-                    while (insideArray(j) && result[i][opposite] === result[j][opposite] && result[j][a_or_b] === result[j][opposite]) {
-                        result[i][a_or_b] = result[j][a_or_b]
-                        result[j][a_or_b] = null
-                        i += step
-                        j += step
-                    }
-                } else {
-                    break
-                }
-            }
-            i = j - step
-        }
-    }
-    return result
-}
-
-/**
- * @param {string} a
- * @param {string} b
- * @param {number} one_replace_cost
- * @return {[string,string][]}
- */
-function stringsDiff(a, b, one_replace_cost = 2) {
-    return arraysDiff(Array.from(a), Array.from(b), one_replace_cost)
-}
-
-//</editor-fold>
-
 //<editor-fold desc="photo-tags" defaultstate="collapsed">
 
 function appendTitleLine(elem, text) {
@@ -16865,10 +16999,25 @@ function makePhoneValue(valueCell, key) {
             valueCell.title = t("objectPage.phoneMustStartPlus")
             valueCell.classList.add("fixme-tag")
             valueCell.querySelectorAll("a").forEach(i => i.classList.add("fixme-tag"))
-        } else if (!valueCell.textContent.split(";").every(i => libphonenumber.isPossiblePhoneNumber(i.trim()))) {
-            valueCell.title = t("objectPage.invalidPhone", { value: valueCell.textContent })
-            valueCell.classList.add("warn-tag")
-            valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+        } else {
+            const errorKeys = {
+                TOO_SHORT: "objectPage.phoneTooShort",
+                TOO_LONG: "objectPage.phoneTooLong",
+                INVALID_LENGTH: "objectPage.phoneInvalidLength",
+            }
+            const errors = valueCell.textContent
+                .split(";")
+                .map(value => {
+                    value = value.trim()
+                    const error = libphonenumber.validatePhoneNumberLength(value)
+                    return error ? t(errorKeys[error] ?? "objectPage.invalidPhone", { value }) : null
+                })
+                .filter(Boolean)
+            if (errors.length) {
+                valueCell.title = errors.join("\n")
+                valueCell.classList.add("warn-tag")
+                valueCell.querySelectorAll("a").forEach(i => i.classList.add("warn-tag"))
+            }
         }
     } catch (e) {
         console.error(e)
@@ -17355,36 +17504,130 @@ function makePublicTransportRouteValue() {
     if (!m) {
         return
     }
-    const [, type, id] = m
-    if (!type) {
-        return
+    const [, , id] = m
+    const links = [
+        {
+            name: "Relatify",
+            title: t("objectPage.editWithWebsite", { host: "relatify.monicz.dev" }),
+            url: relatifyLink.makeURL({ id }),
+        },
+        {
+            name: "PTNA",
+            title: t("objectPage.openWebsite", { host: "ptna.openstreetmap.de" }),
+            url: publicTransportNetworkAnalysisLink.makeURL({ id }),
+        },
+        {
+            name: "osmptparser",
+            title: t("objectPage.editWithWebsite", { host: "cualbondi.com/osmptparser" }),
+            url: osmptparserLink.makeURL({ id }),
+        },
+    ]
+
+    const parent = document.querySelector(".browse-tag-list").parentElement.previousElementSibling
+    parent.style.display = "flex"
+    let wrapper = parent.querySelector(".btn-group")
+    if (!wrapper) {
+        wrapper = document.createElement("span")
+        wrapper.classList.add("btn-group")
+        wrapper.style.marginLeft = "auto"
+        parent.appendChild(wrapper)
     }
-    const relationViewer = document.createElement("a")
-    insertSvg(relationViewer, "externalLink")
-    relationViewer.classList.add("route-viewer-link")
-    relationViewer.style.cursor = "pointer"
-    relationViewer.style.paddingLeft = "8px"
-    relationViewer.style.paddingRight = "5px"
-    relationViewer.title = t("objectPage.openWebsite", { host: "ptna.openstreetmap.de" })
 
-    relationViewer.href = publicTransportNetworkAnalysisLink.makeURL({ id })
-    relationViewer.target = "_blank"
-    relationViewer.rel = "noreferrer"
+    const main = document.createElement("a")
+    main.classList.add("route-viewer-link", "btn", "btn-outline-primary")
+    main.style.paddingTop = "3px"
+    main.style.paddingBottom = "3px"
+    main.style.marginLeft = "5px"
+    main.style.borderTopLeftRadius = "var(--bs-border-radius)"
+    main.style.borderBottomLeftRadius = "var(--bs-border-radius)"
+    main.target = "_blank"
+    main.rel = "noreferrer"
 
-    const relationEditor = document.createElement("a")
-    insertSvg(relationEditor, "pencilLink")
-    relationEditor.classList.add("route-viewer-link")
-    relationEditor.style.cursor = "pointer"
-    relationEditor.style.paddingLeft = "5px"
-    relationEditor.style.paddingRight = "5px"
-    relationEditor.title = t("objectPage.editWithWebsite", { host: "relatify.monicz.dev" })
+    let selected = links[0]
+    let selectionChanged = false
+    function selectLink(link) {
+        selected = link
+        main.textContent = link.name
+        main.href = link.url
+        main.title = link.title
+    }
+    selectLink(selected)
+    GM.getValue("RouteViewer").then(name => {
+        if (!selectionChanged) {
+            selectLink(links.find(link => link.name === name) ?? links[0])
+        }
+    })
 
-    relationEditor.href = relatifyLink.makeURL({ id })
-    relationEditor.target = "_blank"
-    relationEditor.rel = "noreferrer"
+    const expand = document.createElement("span")
+    expand.classList.add("dropdown-toggle", "dropdown-toggle-split", "btn", "btn-outline-primary")
+    expand.style.cursor = "pointer"
+    expand.style.paddingTop = "3px"
+    expand.style.paddingBottom = "3px"
+    expand.onclick = e => {
+        e.stopPropagation()
+        if (document.querySelector(".betterOsmContextMenu")) {
+            document.querySelector(".betterOsmContextMenu").remove()
+            return
+        }
+        const rect = expand.getBoundingClientRect()
+        const menu = makeContextMenuElem({ pageX: rect.right + window.scrollX, pageY: rect.bottom + window.scrollY })
+        links.forEach(link => {
+            const row = document.createElement("div")
+            const pin = document.createElement("input")
+            pin.id = `route-viewer-${link.name}`
+            pin.type = "radio"
+            pin.name = "route-viewer-selector"
+            pin.classList.add("pin")
+            pin.checked = selected === link
 
-    document.querySelector(".browse-tag-list").parentElement.previousElementSibling.appendChild(relationViewer)
-    document.querySelector(".browse-tag-list").parentElement.previousElementSibling.appendChild(relationEditor)
+            const label = document.createElement("label")
+            label.htmlFor = pin.id
+            label.classList.add("pin-label")
+            label.textContent = "📌"
+            label.title = pin.checked ? t("objectPage.defaultViewer") : t("objectPage.setAsDefaultForClick")
+            pin.onchange = async () => {
+                if (pin.checked) {
+                    selectionChanged = true
+                    selectLink(link)
+                    for (const item of menu.querySelectorAll(".pin-label")) {
+                        item.title = item.htmlFor === pin.id ? t("objectPage.defaultViewer") : t("objectPage.setAsDefaultForClick")
+                    }
+                    await GM.setValue("RouteViewer", link.name)
+                }
+            }
+
+            const a = document.createElement("a")
+            a.href = link.url
+            a.target = "_blank"
+            a.rel = "noreferrer"
+            a.title = link.title
+            a.textContent = link.name
+            a.style.width = "100%"
+            row.appendChild(pin)
+            row.appendChild(label)
+            row.appendChild(a)
+            menu.appendChild(row)
+        })
+        document.body.appendChild(menu)
+        document.addEventListener(
+            "click",
+            function closeMenu(event) {
+                if (menu.contains(event.target) && !event.target.closest(".pin-label, .pin, a")) {
+                    document.addEventListener("click", closeMenu, { once: true })
+                    return
+                }
+                if (event.target.closest(".pin-label, .pin")) {
+                    document.addEventListener("click", closeMenu, { once: true })
+                    return
+                }
+                menu.remove()
+            },
+            { once: true },
+        )
+    }
+
+    wrapper.appendChild(main)
+    wrapper.appendChild(expand)
 }
 
 function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
@@ -17413,6 +17656,8 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         void makeSpeciesValue(valueCell)
     } else if (isVersionPage && (key === "direction" || key === "camera:direction" || key === "light:direction")) {
         makeDirectionValue(row, valueCell)
+    } else if (objType === "node" && (key === "diameter" || key === "diameter_crown")) {
+        makeDiameterValue(row, valueCell, key, isVersionPage)
     } else if (key === "roof:direction") {
         makeRoofDirectionValue(valueCell, row, isVersionPage)
     } else if (key === "roof:orientation") {
@@ -17472,6 +17717,56 @@ function handleTagValue(row, keyCell, valueCell, objType, isVersionPage) {
         valueCell.title = t("objectPage.valueStartsWithKey")
     }
     return { key: rawKey, value: valueCell.textContent }
+}
+
+function parseDiameter(value, key) {
+    const match = value.trim().match(/^(\d+(?:\.\d+)?|\.\d+)\s*(mm|cm|m|km|ft|in|")?$/i)
+    if (!match) return null
+    const unit = (match[2] ?? (key === "diameter" ? "mm" : "m")).toLowerCase()
+    const metres = Number(match[1]) * { mm: 0.001, cm: 0.01, m: 1, km: 1000, ft: 0.3048, in: 0.0254, '"': 0.0254 }[unit]
+    return Number.isFinite(metres) && metres > 0 ? metres : null
+}
+
+function renderDiameterTag(lat, lon, value, key, color) {
+    const diameter = parseDiameter(value, key)
+    if (diameter === null || !Number.isFinite(lat) || !Number.isFinite(lon)) return
+    const circle = getWindow()
+        .L.circle([lat, lon], intoPage({ radius: diameter / 2, color, fillOpacity: 0.15 }))
+        .addTo(getMap())
+    circle.bringToBack()
+    layers["activeObjects"].push(circle)
+}
+
+function renderNodeDiameters(node, color) {
+    for (const key of ["diameter", "diameter_crown"]) {
+        if (typeof node.tags?.[key] === "string") {
+            renderDiameterTag(node.lat, node.lon, node.tags[key], key, color)
+        }
+    }
+}
+
+function makeDiameterValue(row, valueCell, key, isVersionPage) {
+    const diameter = parseDiameter(valueCell.textContent, key)
+    if (diameter === null) {
+        valueCell.classList.add("fixme-tag")
+        valueCell.querySelectorAll("a").forEach(a => a.classList.add("fixme-tag"))
+        valueCell.title = t("objectPage.invalidDiameter")
+        return
+    }
+    if (!isVersionPage) return
+    const coords = row.parentElement.parentElement.parentElement.parentElement.querySelector("span.latitude")
+    if (!coords || !coords.nextElementSibling) return
+    const lat = Number(coords.textContent.replace(",", "."))
+    const lon = Number(coords.nextElementSibling.textContent.replace(",", "."))
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+    function render() {
+        cleanObjectsByKey("activeObjects")
+        const color = key === "natural" ? "#00a050" : c("#ff00e3")
+        renderDiameterTag(lat, lon, valueCell.textContent, key, color)
+    }
+    const match = location.pathname.match(/node\/(\d+)\/history\/(\d+)\/?$/)
+    if (match || document.querySelector(".browse-tag-list") === row.parentElement.parentElement) render()
+    row.onmouseenter = render
 }
 
 const speciesPagesUrl = "https://ivanbranco.github.io/tree-osm-qa/species/"
@@ -17560,7 +17855,7 @@ function makeLinksInVersionTagClickable(row, objType) {
 function showTagContextMenu(e, key, value) {
     const match = location.pathname.match(/^\/(node|way|relation)\/(\d+)(?:\/history(?:\/\d+)?)?\/?$/)
     if (!match) return
-    if (e.target.closest("a[href]")) return
+    if (e.target.closest("a[href]") || window.getSelection()?.toString()) return
     e.preventDefault()
     document.querySelectorAll(".betterOsmContextMenu").forEach(menu => menu.remove())
     const menu = makeContextMenuElem(e)
@@ -17572,11 +17867,16 @@ function showTagContextMenu(e, key, value) {
     }
     const query = `[out:json][timeout:25];\nnwr[${JSON.stringify(key)}=${JSON.stringify(value)}]({{bbox}});\nout center;`
     const [lat, lon, zoom] = getCurrentXYZ()
-    const links = [
-        [t("objectPage.taginfoKey"), `https://taginfo.openstreetmap.org/keys/${encodeURIComponent(key)}`],
-        [t("objectPage.taginfoTag"), `https://taginfo.openstreetmap.org/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
-        ["Overpass Turbo", `https://overpass-turbo.eu/?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`],
-    ]
+    const taginfoOrigin = isOHMServer() ? OHM_TAGINFO_ORIGIN : location.origin === prod_server.origin ? OSM_TAGINFO_ORIGIN : null
+    const overpassInstance = isOHMServer() ? OHM_OVERPASS_INSTANCE : isOGFServer() ? OGF_OVERPASS_INSTANCE : MAIN_OVERPASS_INSTANCE
+    const links = []
+    if (taginfoOrigin) {
+        links.push(
+            [t("objectPage.taginfoKey"), `${taginfoOrigin}/keys/${encodeURIComponent(key)}`],
+            [t("objectPage.taginfoTag"), `${taginfoOrigin}/tags/${encodeURIComponent(key)}=${encodeURIComponent(value)}`],
+        )
+    }
+    links.push(["Overpass Turbo", `${overpassInstance.url}?${new URLSearchParams({ Q: query, C: `${lat};${lon};${zoom}` })}`])
     for (const [label, href] of links) {
         const item = document.createElement("div")
         const link = document.createElement("a")
@@ -17599,7 +17899,7 @@ function showTagContextMenu(e, key, value) {
     }
     bboxItem.appendChild(bboxLink)
     menu.appendChild(bboxItem)
-    if (key.toLowerCase() === "species") {
+    if (location.origin === prod_server.origin && key.toLowerCase() === "species") {
         void getSpeciesPages()
             .then(pages => {
                 if (!pages || !menu.isConnected) return
@@ -17970,6 +18270,9 @@ const enrichedHistories = new Set()
 async function tryToRichObjHistory(apiHistory, objType, id) {
     if (enrichedHistories.has(`${objType}${id}`)) {
         return histories[objType][id]
+    }
+    if (osm_server !== prod_server) {
+        return apiHistory
     }
     console.debug(`tryToRichObjHistory ${objType}, ${id}`)
     const versionNumbers = new Set()
@@ -21595,6 +21898,311 @@ function setupVersionsDiff() {
 
 //</editor-fold>
 
+//<editor-fold desc="poi-icons" defaultstate="collapsed">
+
+let iconsList = null
+
+async function loadIconsList() {
+    const url = `https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/refs/heads/master/config/browse_icons.yml`
+    const yml = (
+        await externalFetchRetry({
+            url: url,
+        })
+    ).responseText
+    iconsList = {}
+    // не, ну а почему бы и нет
+    yml.match(/[\w_-]+:\s*(([\w_-]|:\*)+:(\s+{.*}\s+))*/g).forEach(tags => {
+        const lines = tags.split("\n")
+        lines.slice(1).forEach(i => {
+            const line = i.trim()
+            if (line === "") return
+            const [, value, jsonValue] = line.match(/(:\*|\w+): (\{.*})/)
+            iconsList[lines[0].slice(0, -1) + "=" + value] = JSON.parse(jsonValue.replaceAll(/(\w+):/g, '"$1":'))
+        })
+    })
+    await GM.setValue("poi-icons", JSON.stringify({ icons: iconsList, cacheTime: new Date() }))
+    return iconsList
+}
+
+async function initPOIIcons() {
+    const cache = await GM.getValue("poi-icons", "")
+    if (cache) {
+        console.log("poi icons cached")
+        const json = JSON.parse(cache)
+        const cacheTime = new Date(json["cacheTime"])
+        const oneDayLater = new Date(cacheTime.getTime() + 24 * 60 * 60 * 1000)
+        if (oneDayLater < new Date()) {
+            console.log("but cache outdated")
+            setTimeout(loadIconsList, 0)
+        }
+        iconsList = json["icons"]
+        return
+    }
+    console.log("loading icons")
+    await loadIconsList()
+}
+
+/**
+ *
+ * @param {string} type
+ * @param {[[string, string]]}tags
+ * @return {[string, boolean]}
+ */
+function getPOIIconURL(type, tags) {
+    if (!iconsList) {
+        return ["", false]
+    }
+
+    function getFallback(type) {
+        if (type === "node") {
+            return browseNodeSvg
+        } else if (type === "way") {
+            return browseWaySvg
+        } else if (type === "relation") {
+            return browseRelationSvg
+        }
+    }
+
+    let result = undefined
+    tags.forEach(([key, value]) => {
+        function makeIconURL(filename) {
+            return `https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/` + filename
+        }
+
+        if (iconsList[key + "=" + value] === undefined) {
+            if (iconsList[key + "=:*"] && !result) {
+                result = [makeIconURL(iconsList[key + "=:*"]["filename"]), iconsList[key + "=:*"]["invert"]]
+            }
+        } else {
+            result = [makeIconURL(iconsList[key + "=" + value]["filename"]), iconsList[key + "=" + value]["invert"]]
+        }
+    })
+    return result ?? [getFallback(type), false]
+}
+
+//</editor-fold>
+
+//<editor-fold desc="geocoder" defaultstate="collapsed">
+
+const cachedNominatimRequests = new Set()
+
+async function geocodeCurrentView(attempts = 5) {
+    if (isOGFServer()) {
+        return
+    }
+    if (!GM_config.get("AddLocationFromNominatim")) return
+    if (location.search.includes("changesets")) return
+    await interceptMapManually()
+    if (getZoom() <= 10) {
+        setAttributionPrefix("")
+        if (attempts > 0) {
+            console.log(`Attempt №${7 - attempts} for geocoding`)
+            await sleep(100)
+            await geocodeCurrentView(attempts - 1)
+        } else {
+            console.log("Skip geocoding")
+        }
+        return
+    }
+    const center = getMapCenter()
+    const precision = getZoom() <= 15 ? 5 : 6
+    const latStr = center.lat.toString().slice(0, precision)
+    const lngStr = center.lng.toString().slice(0, precision)
+    const url = `https://nominatim.openstreetmap.org/reverse.php?lat=${latStr}&lon=${lngStr}&format=jsonv2&zoom=10`
+
+    console.time(`Geocoding ${latStr}, ${lngStr}`)
+    if (!cachedNominatimRequests.has(url)) {
+        await globalRateLimitByKey("last-geocoder-request-time", 1000)
+    } else {
+        console.debug(`%c${url} should be cached`, "background: #222; color: #00ff00")
+    }
+
+    await fetchJSONWithCache(url, {
+        signal: getAbortController().signal,
+        retryCount: 5,
+    })
+        .then(r => {
+            cachedNominatimRequests.add(url)
+            if (r?.address?.state) {
+                setAttributionPrefix(`${r.address.state}`)
+                console.timeEnd(`Geocoding ${latStr}, ${lngStr}`)
+            }
+        })
+        .catch(e => {
+            console.debug("Nominatim fail")
+            console.debug(e)
+        })
+}
+
+function trickyGeocoder() {
+    if (isOGFServer()) {
+        return
+    }
+    geocodeCurrentView().then(() => {
+        try {
+            getMap().once(
+                "moveend",
+                intoPageWithFun(function () {
+                    void geocodeCurrentView(1)
+                }),
+            )
+        } catch (err) {
+            console.error(err)
+        }
+    })
+}
+
+//</editor-fold>
+
+//<editor-fold desc="corporate-data" defaultstate="collapsed">
+
+/** @type {null | Map}*/
+let corporatesLinks = null
+/** @type {null | Map}*/
+let corporateMappers = null
+
+const corporationContributorsURL =
+    "https://raw.githubusercontent.com/deevroman/openstreetmap-statistics/refs/heads/master/config/organised_teams_contributors.json"
+const corporationContributorsSource =
+    "https://github.com/deevroman/openstreetmap-statistics/blob/master/config/organised_teams_contributors.json"
+
+/**
+ * @param {Object} raw_data
+ */
+function makeCorporateMappersData(raw_data) {
+    corporatesLinks = new Map()
+    corporateMappers = new Map()
+    for (let [kontora, { url, usernames }] of Object.entries(raw_data)) {
+        corporatesLinks.set(kontora, url)
+        usernames.forEach(username => {
+            if (corporateMappers.has(username)) {
+                corporateMappers.get(username).push(kontora)
+            } else {
+                corporateMappers.set(username, [kontora])
+            }
+        })
+    }
+}
+
+async function loadAndMakeCorporateMappersList() {
+    const raw_data = (
+        await externalFetchRetry({
+            url: corporationContributorsURL,
+            responseType: "json",
+        })
+    ).response
+    makeCorporateMappersData(raw_data)
+    await GM.setValue(
+        "corporate-mappers",
+        JSON.stringify({
+            raw_data: raw_data,
+            cacheTime: new Date(),
+        }),
+    )
+}
+
+async function initCorporateMappersList() {
+    if (corporatesLinks) return
+    const cache = await GM.getValue("corporate-mappers", "")
+    if (corporatesLinks) return
+    if (cache) {
+        console.log("corporate mappers cached")
+        const json = JSON.parse(cache)
+        const cacheTime = new Date(json["cacheTime"])
+        const threeDaysLater = new Date(cacheTime.getTime() + 2 * 24 * 60 * 60 * 1000)
+        if (threeDaysLater < new Date()) {
+            console.log("but cache outdated")
+            setTimeout(loadAndMakeCorporateMappersList, 0)
+        }
+        makeCorporateMappersData(JSON.parse(cache)["raw_data"])
+        return
+    }
+    console.log("loading corporate mappers")
+    try {
+        await loadAndMakeCorporateMappersList()
+    } catch (e) {
+        console.log("loading corporate mappers list failed", e)
+    }
+}
+
+//</editor-fold>
+
+//<editor-fold desc="errors-handler" defaultstate="collapsed">
+
+function makeCrashReportText(err) {
+    return `
+  **Page:** ${location.origin}${location.pathname}
+
+  **Error:** \`${err?.toString()?.replace("`", "\\`")}\`
+
+  **StackTrace:**
+
+  \`\`\`
+  ${err?.stack?.replace("`", "\\`")?.replaceAll(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gm, "<hidden>")}
+  \`\`\`
+
+  **Script handler:** \`${GM_info.scriptHandler} v${GM_info.version}\`
+
+  **UserAgent:** \`${JSON.stringify(GM_info.userAgentData)}\`
+
+                      `
+}
+
+function isAbortError(err) {
+    return [ABORT_ERROR_PREV, ABORT_ERROR_NEXT, ABORT_ERROR_USER_CHANGESETS, ABORT_ERROR_WHEN_PAGE_CHANGED].includes(err)
+}
+
+function makeGithubIssueLink(text) {
+    const a = document.createElement("a")
+    a.classList.add("crash-report-link")
+    a.href =
+        "https://github.com/deevroman/better-osm-org/issues/new?" +
+        new URLSearchParams({
+            body: text,
+            title: "Crash Report",
+            labels: "bug,crash",
+        }).toString()
+    a.target = "_blank"
+    a.appendChild(document.createTextNode(t("changesetQuicklook.sendBugReport")))
+    a.title = t("changesetQuicklook.unableDisplaySomeData")
+    return a
+}
+
+function handleQuickLookError(err) {
+    // TODO notify user
+    if (err.name === "AbortError") {
+        console.debug("Some requests was aborted")
+    } else {
+        console.error(err)
+        console.log("%cSetup QuickLook finished with error ⚠️", "background: #222; color: #bada55")
+
+        if (!isAbortError(err) && getMap()?.getZoom) {
+            // eslint-disable-next-line no-debugger
+            debugger
+            try {
+                const reportText = makeCrashReportText(err)
+                if (!document.querySelector(".crash-report-link")) {
+                    document.querySelector("#sidebar_content .secondary-actions").appendChild(document.createTextNode(" · "))
+                    document.querySelector("#sidebar_content .secondary-actions").appendChild(makeGithubIssueLink(reportText))
+                }
+                if (isDebug()) {
+                    setAttributionPrefix("⚠️")
+                }
+            } catch {
+                /* empty */
+            }
+            if (isDebug()) {
+                alert(t("changesetQuicklook.debugAlert"))
+            }
+            // eslint-disable-next-line no-debugger
+            debugger
+            throw err
+        }
+    }
+}
+
+//</editor-fold>
+
 //<editor-fold desc="changeset-quicklook" defaultstate="collapsed">
 
 // Perf test:                                           https://osm.org/changeset/155712128
@@ -21806,209 +22414,6 @@ async function loadRelationMetadata(relation_id = null) {
         },
     }
     return jsonRes
-}
-
-const cachedNominatimRequests = new Set()
-
-async function geocodeCurrentView(attempts = 5) {
-    if (isOGFServer()) {
-        return
-    }
-    if (!GM_config.get("AddLocationFromNominatim")) return
-    if (location.search.includes("changesets")) return
-    await interceptMapManually()
-    if (getZoom() <= 10) {
-        setAttributionPrefix("")
-        if (attempts > 0) {
-            console.log(`Attempt №${7 - attempts} for geocoding`)
-            await sleep(100)
-            await geocodeCurrentView(attempts - 1)
-        } else {
-            console.log("Skip geocoding")
-        }
-        return
-    }
-    const center = getMapCenter()
-    const precision = getZoom() <= 15 ? 5 : 6
-    const latStr = center.lat.toString().slice(0, precision)
-    const lngStr = center.lng.toString().slice(0, precision)
-    const url = `https://nominatim.openstreetmap.org/reverse.php?lat=${latStr}&lon=${lngStr}&format=jsonv2&zoom=10`
-
-    console.time(`Geocoding ${latStr}, ${lngStr}`)
-    if (!cachedNominatimRequests.has(url)) {
-        await globalRateLimitByKey("last-geocoder-request-time", 1000)
-    } else {
-        console.debug(`%c${url} should be cached`, "background: #222; color: #00ff00")
-    }
-
-    await fetchJSONWithCache(url, {
-        signal: getAbortController().signal,
-        retryCount: 5,
-    })
-        .then(r => {
-            cachedNominatimRequests.add(url)
-            if (r?.address?.state) {
-                setAttributionPrefix(`${r.address.state}`)
-                console.timeEnd(`Geocoding ${latStr}, ${lngStr}`)
-            }
-        })
-        .catch(e => {
-            console.debug("Nominatim fail")
-            console.debug(e)
-        })
-}
-
-let iconsList = null
-
-async function loadIconsList() {
-    const url = `https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/refs/heads/master/config/browse_icons.yml`
-    const yml = (
-        await externalFetchRetry({
-            url: url,
-        })
-    ).responseText
-    iconsList = {}
-    // не, ну а почему бы и нет
-    yml.match(/[\w_-]+:\s*(([\w_-]|:\*)+:(\s+{.*}\s+))*/g).forEach(tags => {
-        const lines = tags.split("\n")
-        lines.slice(1).forEach(i => {
-            const line = i.trim()
-            if (line === "") return
-            const [, value, jsonValue] = line.match(/(:\*|\w+): (\{.*})/)
-            iconsList[lines[0].slice(0, -1) + "=" + value] = JSON.parse(jsonValue.replaceAll(/(\w+):/g, '"$1":'))
-        })
-    })
-    await GM.setValue("poi-icons", JSON.stringify({ icons: iconsList, cacheTime: new Date() }))
-    return iconsList
-}
-
-async function initPOIIcons() {
-    const cache = await GM.getValue("poi-icons", "")
-    if (cache) {
-        console.log("poi icons cached")
-        const json = JSON.parse(cache)
-        const cacheTime = new Date(json["cacheTime"])
-        const oneDayLater = new Date(cacheTime.getTime() + 24 * 60 * 60 * 1000)
-        if (oneDayLater < new Date()) {
-            console.log("but cache outdated")
-            setTimeout(loadIconsList, 0)
-        }
-        iconsList = json["icons"]
-        return
-    }
-    console.log("loading icons")
-    await loadIconsList()
-}
-
-/** @type {null | Map}*/
-let corporatesLinks = null
-/** @type {null | Map}*/
-let corporateMappers = null
-
-const corporationContributorsURL =
-    "https://raw.githubusercontent.com/deevroman/openstreetmap-statistics/refs/heads/master/config/organised_teams_contributors.json"
-const corporationContributorsSource =
-    "https://github.com/deevroman/openstreetmap-statistics/blob/master/config/organised_teams_contributors.json"
-
-/**
- * @param {Object} raw_data
- */
-function makeCorporateMappersData(raw_data) {
-    corporatesLinks = new Map()
-    corporateMappers = new Map()
-    for (let [kontora, { url, usernames }] of Object.entries(raw_data)) {
-        corporatesLinks.set(kontora, url)
-        usernames.forEach(username => {
-            if (corporateMappers.has(username)) {
-                corporateMappers.get(username).push(kontora)
-            } else {
-                corporateMappers.set(username, [kontora])
-            }
-        })
-    }
-}
-
-async function loadAndMakeCorporateMappersList() {
-    const raw_data = (
-        await externalFetchRetry({
-            url: corporationContributorsURL,
-            responseType: "json",
-        })
-    ).response
-    makeCorporateMappersData(raw_data)
-    await GM.setValue(
-        "corporate-mappers",
-        JSON.stringify({
-            raw_data: raw_data,
-            cacheTime: new Date(),
-        }),
-    )
-}
-
-async function initCorporateMappersList() {
-    if (corporatesLinks) return
-    const cache = await GM.getValue("corporate-mappers", "")
-    if (corporatesLinks) return
-    if (cache) {
-        console.log("corporate mappers cached")
-        const json = JSON.parse(cache)
-        const cacheTime = new Date(json["cacheTime"])
-        const threeDaysLater = new Date(cacheTime.getTime() + 2 * 24 * 60 * 60 * 1000)
-        if (threeDaysLater < new Date()) {
-            console.log("but cache outdated")
-            setTimeout(loadAndMakeCorporateMappersList, 0)
-        }
-        makeCorporateMappersData(JSON.parse(cache)["raw_data"])
-        return
-    }
-    console.log("loading corporate mappers")
-    try {
-        await loadAndMakeCorporateMappersList()
-    } catch (e) {
-        console.log("loading corporate mappers list failed", e)
-    }
-}
-
-const nodeFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/node.svg"
-const wayFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/way.svg"
-const relationFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/relation.svg"
-
-/**
- *
- * @param {string} type
- * @param {[[string, string]]}tags
- * @return {[string, boolean]}
- */
-function getPOIIconURL(type, tags) {
-    if (!iconsList) {
-        return ["", false]
-    }
-
-    function getFallback(type) {
-        if (type === "node") {
-            return nodeFallback
-        } else if (type === "way") {
-            return wayFallback
-        } else if (type === "relation") {
-            return relationFallback
-        }
-    }
-
-    let result = undefined
-    tags.forEach(([key, value]) => {
-        function makeIconURL(filename) {
-            return `https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/` + filename
-        }
-
-        if (iconsList[key + "=" + value] === undefined) {
-            if (iconsList[key + "=:*"] && !result) {
-                result = [makeIconURL(iconsList[key + "=:*"]["filename"]), iconsList[key + "=:*"]["invert"]]
-            }
-        } else {
-            result = [makeIconURL(iconsList[key + "=" + value]["filename"]), iconsList[key + "=" + value]["invert"]]
-        }
-    })
-    return result ?? [getFallback(type), false]
 }
 
 function makeTagRow(key, value, addTd = false) {
@@ -23096,6 +23501,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             if (targetVersion.visible === false) {
                 if (prevVersion.visible !== false) {
                     showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"))
+                    renderNodeDiameters(prevVersion, c("#0022ff"))
                     const direction =
                         prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                     if (direction) {
@@ -23104,6 +23510,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 }
             } else {
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23145,6 +23552,8 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 )
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), false)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23158,6 +23567,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             } else if (targetVersion.visible === false) {
                 panTo(prevVersion.lat.toString(), prevVersion.lon.toString(), 18, false)
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -23199,6 +23609,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                     panTo(targetVersion.lat.toString(), targetVersion.lon.toString(), 18, false)
                 }
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), true)
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
@@ -24206,76 +24617,33 @@ async function safeCallForSafari(fn) {
     }
 }
 
-function makeCrashReportText(err) {
-    return `
-  **Page:** ${location.origin}${location.pathname}
-
-  **Error:** \`${err?.toString()?.replace("`", "\\`")}\`
-
-  **StackTrace:**
-
-  \`\`\`
-  ${err?.stack?.replace("`", "\\`")?.replaceAll(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gm, "<hidden>")}
-  \`\`\`
-
-  **Script handler:** \`${GM_info.scriptHandler} v${GM_info.version}\`
-
-  **UserAgent:** \`${JSON.stringify(GM_info.userAgentData)}\`
-
-                      `
-}
-
-function isAbortError(err) {
-    return [ABORT_ERROR_PREV, ABORT_ERROR_NEXT, ABORT_ERROR_USER_CHANGESETS, ABORT_ERROR_WHEN_PAGE_CHANGED].includes(err)
-}
-
-function makeGithubIssueLink(text) {
-    const a = document.createElement("a")
-    a.classList.add("crash-report-link")
-    a.href =
-        "https://github.com/deevroman/better-osm-org/issues/new?" +
-        new URLSearchParams({
-            body: text,
-            title: "Crash Report",
-            labels: "bug,crash",
-        }).toString()
-    a.target = "_blank"
-    a.appendChild(document.createTextNode(t("changesetQuicklook.sendBugReport")))
-    a.title = t("changesetQuicklook.unableDisplaySomeData")
-    return a
-}
-
-function handleQuickLookError(err) {
-    // TODO notify user
-    if (err.name === "AbortError") {
-        console.debug("Some requests was aborted")
-    } else {
-        console.error(err)
-        console.log("%cSetup QuickLook finished with error ⚠️", "background: #222; color: #bada55")
-
-        if (!isAbortError(err) && getMap()?.getZoom) {
-            // eslint-disable-next-line no-debugger
-            debugger
-            try {
-                const reportText = makeCrashReportText(err)
-                if (!document.querySelector(".crash-report-link")) {
-                    document.querySelector("#sidebar_content .secondary-actions").appendChild(document.createTextNode(" · "))
-                    document.querySelector("#sidebar_content .secondary-actions").appendChild(makeGithubIssueLink(reportText))
-                }
-                if (isDebug()) {
-                    setAttributionPrefix("⚠️")
-                }
-            } catch {
-                /* empty */
-            }
-            if (isDebug()) {
-                alert(t("changesetQuicklook.debugAlert"))
-            }
-            // eslint-disable-next-line no-debugger
-            debugger
-            throw err
-        }
-    }
+function reorderChangesetObjects(changesetID, objType, objectsList) {
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified.location-modified`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified:not(.location-modified)`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(`[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified`),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified:not(.location-modified)`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
 }
 
 /**
@@ -24453,9 +24821,9 @@ async function processQuickLookInSidebar(changesetID) {
                         `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li:not(.processed-object) div > div`,
                     ),
                 )
-                for (const elem of arraySplit(elems, elems.length > 520 ? 10 : 1)) {
+                for (const batch of arraySplit(elems, elems.length > 520 ? 10 : 1)) {
                     await Promise.all(
-                        elem.map(async function (i) {
+                        batch.map(async function (i) {
                             await processObject(i, objType, ...getPrevTargetLastVersions(...(await getHistoryAndVersionByElem(i))))
                         }),
                     )
@@ -24474,33 +24842,7 @@ async function processQuickLookInSidebar(changesetID) {
             console.log(changesetID, location.pathname)
             // debugger
         }
-        const objectsList = tmp.parentElement
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified.location-modified`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified:not(.location-modified)`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(`[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified`),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified:not(.location-modified)`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
+        reorderChangesetObjects(changesetID, objType, tmp.parentElement)
 
         if (multipleChangesets) {
             document.querySelectorAll("#changeset_nodes .tags-non-modified:not(.location-modified)").forEach(i => {
@@ -24541,7 +24883,7 @@ async function processQuickLookInSidebar(changesetID) {
             }
         })
         const changesetData = (await changesetDataPromise).data
-        const paginationSelector = document.querySelector(".numbered_pagination") ? ".numbered_pagination" : ".pagination"
+        const paginationSelector = ".numbered_pagination"
 
         // osm.org/changeset/170309417
         /**
@@ -24745,7 +25087,7 @@ async function processQuickLookInSidebar(changesetID) {
         }
 
         function observePagination(obs) {
-            const paginationSelector = document.querySelector(".numbered_pagination") ? ".numbered_pagination" : ".pagination"
+            const paginationSelector = ".numbered_pagination"
 
             if (document.querySelector(`[changeset-id="${changesetID}"]#changeset_nodes ${paginationSelector}`)) {
                 obs.observe(document.querySelector(`[changeset-id="${changesetID}"]#changeset_nodes`), {
@@ -25293,21 +25635,6 @@ async function interceptMapManually() {
     } catch (e) {
         console.error(e)
     }
-}
-
-function trickyGeocoder() {
-    geocodeCurrentView().then(() => {
-        try {
-            getMap().once(
-                "moveend",
-                intoPageWithFun(function () {
-                    void geocodeCurrentView(1)
-                }),
-            )
-        } catch (err) {
-            console.error(err)
-        }
-    })
 }
 
 let changesetSidebarObserver = null
@@ -26797,23 +27124,21 @@ async function addHoverForRelationMembers() {
             await sleep(1000)
         }
         /*** @type {Map<number, NodeVersion>}*/
-        const nodesMap = new Map(
-            Object.entries(
-                Object.groupBy(
-                    topRelationFullData.elements.filter(i => i.type === "node"),
-                    i => i.id,
-                ),
-            ).map(([k, v]) => [parseInt(k), v[0]]),
-        )
+        const nodesMap = new Map()
+        for (let i of topRelationFullData.elements) {
+            if (i.type !== "node") {
+                continue
+            }
+            nodesMap.set(i.id, i)
+        }
         /*** @type {Map<number, WayVersion>}*/
-        const waysMap = new Map(
-            Object.entries(
-                Object.groupBy(
-                    topRelationFullData.elements.filter(i => i.type === "way"),
-                    i => i.id,
-                ),
-            ).map(([k, v]) => [parseInt(k), v[0]]),
-        )
+        const waysMap = new Map()
+        for (let i of topRelationFullData.elements) {
+            if (i.type !== "way") {
+                continue
+            }
+            waysMap.set(i.id, i)
+        }
         let restrictionArrows = []
         const pinSign = document.createElement("span")
 
@@ -29118,15 +29443,17 @@ async function loadChangesetsBetween(user, fromTime, toTime) {
 
     while (true) {
         /*** @type {{changesets: ChangesetMetadata[]}}*/
-        const res = await fetchJSONWithCache(
-            osm_server.apiBase +
-                "changesets.json?" +
-                new URLSearchParams({
-                    display_name: user,
-                    order: "oldest",
-                    from: curTime.toISOString(),
-                    to: toTime.toISOString(),
-                }).toString(),
+        const res = structuredClone(
+            await fetchJSONWithCache(
+                osm_server.apiBase +
+                    "changesets.json?" +
+                    new URLSearchParams({
+                        display_name: user,
+                        order: "oldest",
+                        from: curTime.toISOString(),
+                        to: toTime.toISOString(),
+                    }).toString(),
+            ),
         )
         console.debug(res)
 
@@ -32934,37 +33261,43 @@ function downloadVisibleLayerAsGeojson(e) {
 
 //<editor-fold desc="drag-and-drop" defaultstate="collapsed">
 
+/**
+ * @param {File[]} files
+ * @return {number}
+ */
 function handleDroppedFiles(files) {
-    const mapWidth = getComputedStyle(document.querySelector("#map")).width
-    const mapHeight = getComputedStyle(document.querySelector("#map")).height
     insertOverlaysStyles()
 
-    files.forEach(async file => {
+    let handledCount = files.length
+
+    files.forEach(file => {
         if (file.type.startsWith("image/jpeg") || file.name.endsWith(".jpg") || file.name.endsWith(".jpeg")) {
-            await displayDroppedJpeg(file)
+            void displayDroppedJpeg(file)
         } else if (
             file.type === "application/json" ||
             file.type === "application/geo+json" ||
             file.name.endsWith(".geojson") ||
             file.name.endsWith(".json")
         ) {
-            await displayDroppedJson(file)
+            void displayDroppedJson(file)
         } else if (file.type === "application/gpx+xml" || file.name.endsWith(".gpx")) {
-            await displayDroppedGpx(file)
+            void displayDroppedGpx(file)
         } else if (file.type === "application/vnd.openstreetmap.data+xml" || file.name.endsWith(".osm")) {
-            await displayDroppedOsm(file)
+            void displayDroppedOsm(file)
         } else if (file.type === "application/vnd.google-earth.kml+xml" || file.name.endsWith(".kml")) {
-            await displayDroppedKml(file)
+            void displayDroppedKml(file)
         } else if (file.type === "application/vnd.google-earth.kmz+xml" || file.name.endsWith(".kmz")) {
-            await displayDroppedKmz(file)
+            void displayDroppedKmz(file)
         } else if (file.type === "text/csv" || file.name.endsWith(".csv")) {
-            displayCsv(await file.text())
+            file.text().then(displayCsv)
         } else if (file.name.endsWith(".osc") && isDebug()) {
-            await displayDroppedOsc(file)
+            void displayDroppedOsc(file)
         } else {
+            handledCount--
             console.log(file.type)
         }
     })
+    return handledCount
 }
 
 async function setupDragAndDropViewers() {
@@ -32989,6 +33322,16 @@ async function setupDragAndDropViewers() {
             e.preventDefault()
         }
     })
+    if (document.querySelector("#map")) {
+        document.addEventListener("paste", e => {
+            if (["TEXTAREA", "INPUT"].includes(document.activeElement?.nodeName)) {
+                return
+            }
+            if (handleDroppedFiles([...e.clipboardData.items].filter(i => i.kind === "file").map(i => i.getAsFile())) !== 0) {
+                e.preventDefault()
+            }
+        })
+    }
 
     if (location.pathname.includes("/traces")) {
         addGpxTrackDisplayLinks()
@@ -35146,6 +35489,10 @@ function actionCloseUi() {
 function actionClearActiveObjectsAndContextMenus() {
     cleanObjectsByKey("activeObjects")
     document.querySelectorAll(".betterOsmContextMenu").forEach(i => i.remove())
+    const contextMenu = document.getElementById("map-context-menu")
+    if (contextMenu && !contextMenu.classList.contains("d-none")) {
+        contextMenu.classList.add("d-none")
+    }
 }
 
 function actionGoToUserLocation() {
@@ -37967,7 +38314,7 @@ async function saveCurrentRegionalInstance(value, name) {
 }
 
 function addRegionalTaginfoSelector() {
-    if (location.origin !== "https://taginfo.openstreetmap.org") {
+    if (location.origin !== OSM_TAGINFO_ORIGIN) {
         const instance_select = document.querySelector("#instance_select")
         if (!instance_select) {
             return
@@ -37976,7 +38323,7 @@ function addRegionalTaginfoSelector() {
             void saveCurrentRegionalInstance(instance_select.value, instance_select.selectedOptions[0].textContent)
         }
         if (!document.querySelector(".global-taginfo-link")) {
-            const globalHref = "https://taginfo.openstreetmap.org/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
+            const globalHref = OSM_TAGINFO_ORIGIN + "/" + location.pathname.replace(/^.+?(\/|$)/, "") + location.hash
             const tools = document.querySelector("#tools ul")
             if (tools) {
                 const li = document.createElement("li")
@@ -38642,7 +38989,7 @@ function _main() {
         return
     }
     makeCommandsMenu()
-    if (location.origin === "https://taginfo.openstreetmap.org" || location.origin === "https://taginfo.geofabrik.de") {
+    if (location.origin === OSM_TAGINFO_ORIGIN || location.origin === "https://taginfo.geofabrik.de") {
         new MutationObserver(
             (function fn() {
                 queueMicrotask(setupTaginfo)

@@ -16,7 +16,7 @@ function getWaynodesCentroid(wayNodes) {
 
 function getBboxAroundPoint(lat, lng, halfSizeMeters) {
     const dLat = halfSizeMeters / 111320
-    const dLng = halfSizeMeters / (111320 * Math.cos((lat * Math.PI) / 180))
+    const dLng = halfSizeMeters / (111320 * cos((lat * PI) / 180))
     return [lng - dLng, lat - dLat, lng + dLng, lat + dLat].join(",")
 }
 
@@ -214,7 +214,7 @@ async function setupClickableMap() {
         intoPageWithFun(() => {
             skipClick =
                 document.querySelector("#map-context-menu")?.checkVisibility() ||
-                document.querySelector(".dropdown-menu.show") ||
+                document.querySelector("header .dropdown-menu.show") !== null ||
                 window.getSelection().type === "Range"
         }),
     )

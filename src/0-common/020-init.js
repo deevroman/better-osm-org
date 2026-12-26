@@ -212,6 +212,9 @@ const local_server = {
 
 const osm_forum_origin = "https://community.openstreetmap.org"
 
+const OSM_TAGINFO_ORIGIN = "https://taginfo.openstreetmap.org"
+const OHM_TAGINFO_ORIGIN = "https://taginfo.openhistoricalmap.org"
+
 const osm_server = (() => {
     if (location.origin === prod_server.origin) return prod_server
     else if (location.origin === dev_server.origin) return dev_server
@@ -484,6 +487,15 @@ const publicTransportNetworkAnalysisLink = {
 }
 
 /** @type {externalURL} */
+const osmptparserLink = {
+    name: "osmptparser-fixer",
+    url: "https://cualbondi.com/osmptparser",
+    makeURL: function ({ id }) {
+        return `${this.url}/${id}`
+    },
+}
+
+/** @type {externalURL} */
 const mapkiLink = {
     name: "Mapki history viewer",
     url: "https://osm.mapki.com/history",
@@ -586,6 +598,7 @@ function intoPageWithFun(obj) {
     return cloneInto(obj, getWindow(), { cloneFunctions: true })
 }
 
+// TODO а если head не прогрузился?
 const dataUser = document.querySelector("head")?.getAttribute("data-user")
 // TrickyFoxy on osm.org, OHM, OGF
 let _isDebug =

@@ -72,8 +72,8 @@ function tile2lon(x, z) {
 }
 
 function tile2lat(y, z) {
-    const n = Math.PI - (2 * Math.PI * y) / Math.pow(2, z)
-    return r2d * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)))
+    const n = PI - (2 * PI * y) / Math.pow(2, z)
+    return r2d * atan(0.5 * (Math.exp(n) - Math.exp(-n)))
 }
 
 function tileToBBOX(tile) {

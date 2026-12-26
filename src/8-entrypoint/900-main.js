@@ -16,7 +16,7 @@ function _main() {
         return
     }
     makeCommandsMenu()
-    if (location.origin === "https://taginfo.openstreetmap.org" || location.origin === "https://taginfo.geofabrik.de") {
+    if (location.origin === OSM_TAGINFO_ORIGIN || location.origin === "https://taginfo.geofabrik.de") {
         new MutationObserver(
             (function fn() {
                 queueMicrotask(setupTaginfo)

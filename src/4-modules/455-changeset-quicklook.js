@@ -211,209 +211,6 @@ async function loadRelationMetadata(relation_id = null) {
     return jsonRes
 }
 
-const cachedNominatimRequests = new Set()
-
-async function geocodeCurrentView(attempts = 5) {
-    if (isOGFServer()) {
-        return
-    }
-    if (!GM_config.get("AddLocationFromNominatim")) return
-    if (location.search.includes("changesets")) return
-    await interceptMapManually()
-    if (getZoom() <= 10) {
-        setAttributionPrefix("")
-        if (attempts > 0) {
-            console.log(`Attempt №${7 - attempts} for geocoding`)
-            await sleep(100)
-            await geocodeCurrentView(attempts - 1)
-        } else {
-            console.log("Skip geocoding")
-        }
-        return
-    }
-    const center = getMapCenter()
-    const precision = getZoom() <= 15 ? 5 : 6
-    const latStr = center.lat.toString().slice(0, precision)
-    const lngStr = center.lng.toString().slice(0, precision)
-    const url = `https://nominatim.openstreetmap.org/reverse.php?lat=${latStr}&lon=${lngStr}&format=jsonv2&zoom=10`
-
-    console.time(`Geocoding ${latStr}, ${lngStr}`)
-    if (!cachedNominatimRequests.has(url)) {
-        await globalRateLimitByKey("last-geocoder-request-time", 1000)
-    } else {
-        console.debug(`%c${url} should be cached`, "background: #222; color: #00ff00")
-    }
-
-    await fetchJSONWithCache(url, {
-        signal: getAbortController().signal,
-        retryCount: 5,
-    })
-        .then(r => {
-            cachedNominatimRequests.add(url)
-            if (r?.address?.state) {
-                setAttributionPrefix(`${r.address.state}`)
-                console.timeEnd(`Geocoding ${latStr}, ${lngStr}`)
-            }
-        })
-        .catch(e => {
-            console.debug("Nominatim fail")
-            console.debug(e)
-        })
-}
-
-let iconsList = null
-
-async function loadIconsList() {
-    const url = `https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/refs/heads/master/config/browse_icons.yml`
-    const yml = (
-        await externalFetchRetry({
-            url: url,
-        })
-    ).responseText
-    iconsList = {}
-    // не, ну а почему бы и нет
-    yml.match(/[\w_-]+:\s*(([\w_-]|:\*)+:(\s+{.*}\s+))*/g).forEach(tags => {
-        const lines = tags.split("\n")
-        lines.slice(1).forEach(i => {
-            const line = i.trim()
-            if (line === "") return
-            const [, value, jsonValue] = line.match(/(:\*|\w+): (\{.*})/)
-            iconsList[lines[0].slice(0, -1) + "=" + value] = JSON.parse(jsonValue.replaceAll(/(\w+):/g, '"$1":'))
-        })
-    })
-    await GM.setValue("poi-icons", JSON.stringify({ icons: iconsList, cacheTime: new Date() }))
-    return iconsList
-}
-
-async function initPOIIcons() {
-    const cache = await GM.getValue("poi-icons", "")
-    if (cache) {
-        console.log("poi icons cached")
-        const json = JSON.parse(cache)
-        const cacheTime = new Date(json["cacheTime"])
-        const oneDayLater = new Date(cacheTime.getTime() + 24 * 60 * 60 * 1000)
-        if (oneDayLater < new Date()) {
-            console.log("but cache outdated")
-            setTimeout(loadIconsList, 0)
-        }
-        iconsList = json["icons"]
-        return
-    }
-    console.log("loading icons")
-    await loadIconsList()
-}
-
-/** @type {null | Map}*/
-let corporatesLinks = null
-/** @type {null | Map}*/
-let corporateMappers = null
-
-const corporationContributorsURL =
-    "https://raw.githubusercontent.com/deevroman/openstreetmap-statistics/refs/heads/master/config/organised_teams_contributors.json"
-const corporationContributorsSource =
-    "https://github.com/deevroman/openstreetmap-statistics/blob/master/config/organised_teams_contributors.json"
-
-/**
- * @param {Object} raw_data
- */
-function makeCorporateMappersData(raw_data) {
-    corporatesLinks = new Map()
-    corporateMappers = new Map()
-    for (let [kontora, { url, usernames }] of Object.entries(raw_data)) {
-        corporatesLinks.set(kontora, url)
-        usernames.forEach(username => {
-            if (corporateMappers.has(username)) {
-                corporateMappers.get(username).push(kontora)
-            } else {
-                corporateMappers.set(username, [kontora])
-            }
-        })
-    }
-}
-
-async function loadAndMakeCorporateMappersList() {
-    const raw_data = (
-        await externalFetchRetry({
-            url: corporationContributorsURL,
-            responseType: "json",
-        })
-    ).response
-    makeCorporateMappersData(raw_data)
-    await GM.setValue(
-        "corporate-mappers",
-        JSON.stringify({
-            raw_data: raw_data,
-            cacheTime: new Date(),
-        }),
-    )
-}
-
-async function initCorporateMappersList() {
-    if (corporatesLinks) return
-    const cache = await GM.getValue("corporate-mappers", "")
-    if (corporatesLinks) return
-    if (cache) {
-        console.log("corporate mappers cached")
-        const json = JSON.parse(cache)
-        const cacheTime = new Date(json["cacheTime"])
-        const threeDaysLater = new Date(cacheTime.getTime() + 2 * 24 * 60 * 60 * 1000)
-        if (threeDaysLater < new Date()) {
-            console.log("but cache outdated")
-            setTimeout(loadAndMakeCorporateMappersList, 0)
-        }
-        makeCorporateMappersData(JSON.parse(cache)["raw_data"])
-        return
-    }
-    console.log("loading corporate mappers")
-    try {
-        await loadAndMakeCorporateMappersList()
-    } catch (e) {
-        console.log("loading corporate mappers list failed", e)
-    }
-}
-
-const nodeFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/node.svg"
-const wayFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/way.svg"
-const relationFallback = "https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/relation.svg"
-
-/**
- *
- * @param {string} type
- * @param {[[string, string]]}tags
- * @return {[string, boolean]}
- */
-function getPOIIconURL(type, tags) {
-    if (!iconsList) {
-        return ["", false]
-    }
-
-    function getFallback(type) {
-        if (type === "node") {
-            return nodeFallback
-        } else if (type === "way") {
-            return wayFallback
-        } else if (type === "relation") {
-            return relationFallback
-        }
-    }
-
-    let result = undefined
-    tags.forEach(([key, value]) => {
-        function makeIconURL(filename) {
-            return `https://raw.githubusercontent.com/openstreetmap/openstreetmap-website/master/app/assets/images/browse/` + filename
-        }
-
-        if (iconsList[key + "=" + value] === undefined) {
-            if (iconsList[key + "=:*"] && !result) {
-                result = [makeIconURL(iconsList[key + "=:*"]["filename"]), iconsList[key + "=:*"]["invert"]]
-            }
-        } else {
-            result = [makeIconURL(iconsList[key + "=" + value]["filename"]), iconsList[key + "=" + value]["invert"]]
-        }
-    })
-    return result ?? [getFallback(type), false]
-}
-
 function makeTagRow(key, value, addTd = false) {
     const tagRow = document.createElement("tr")
     const tagTh = document.createElement("th")
@@ -1499,6 +1296,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             if (targetVersion.visible === false) {
                 if (prevVersion.visible !== false) {
                     showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"))
+                    renderNodeDiameters(prevVersion, c("#0022ff"))
                     const direction =
                         prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                     if (direction) {
@@ -1507,6 +1305,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 }
             } else {
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
@@ -1548,6 +1347,8 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                 )
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), false)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -1561,6 +1362,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
             } else if (targetVersion.visible === false) {
                 panTo(prevVersion.lat.toString(), prevVersion.lon.toString(), 18, false)
                 showActiveNodeMarker(prevVersion.lat.toString(), prevVersion.lon.toString(), c("#0022ff"), true)
+                renderNodeDiameters(prevVersion, c("#0022ff"))
                 const direction =
                     prevVersion.tags?.["direction"] ?? prevVersion.tags?.["camera:direction"] ?? prevVersion.tags?.["light:direction"]
                 if (direction) {
@@ -1602,6 +1404,7 @@ async function processObjectInteractions(changesetID, objType, objectsInComments
                     panTo(targetVersion.lat.toString(), targetVersion.lon.toString(), 18, false)
                 }
                 showActiveNodeMarker(targetVersion.lat.toString(), targetVersion.lon.toString(), c("#ff00e3"), true)
+                renderNodeDiameters(targetVersion, c("#ff00e3"))
                 const direction =
                     targetVersion.tags?.["direction"] ?? targetVersion.tags?.["camera:direction"] ?? targetVersion.tags?.["light:direction"]
                 if (direction) {
@@ -2609,76 +2412,33 @@ async function safeCallForSafari(fn) {
     }
 }
 
-function makeCrashReportText(err) {
-    return `
-  **Page:** ${location.origin}${location.pathname}
-
-  **Error:** \`${err?.toString()?.replace("`", "\\`")}\`
-
-  **StackTrace:**
-
-  \`\`\`
-  ${err?.stack?.replace("`", "\\`")?.replaceAll(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gm, "<hidden>")}
-  \`\`\`
-
-  **Script handler:** \`${GM_info.scriptHandler} v${GM_info.version}\`
-
-  **UserAgent:** \`${JSON.stringify(GM_info.userAgentData)}\`
-
-                      `
-}
-
-function isAbortError(err) {
-    return [ABORT_ERROR_PREV, ABORT_ERROR_NEXT, ABORT_ERROR_USER_CHANGESETS, ABORT_ERROR_WHEN_PAGE_CHANGED].includes(err)
-}
-
-function makeGithubIssueLink(text) {
-    const a = document.createElement("a")
-    a.classList.add("crash-report-link")
-    a.href =
-        "https://github.com/deevroman/better-osm-org/issues/new?" +
-        new URLSearchParams({
-            body: text,
-            title: "Crash Report",
-            labels: "bug,crash",
-        }).toString()
-    a.target = "_blank"
-    a.appendChild(document.createTextNode(t("changesetQuicklook.sendBugReport")))
-    a.title = t("changesetQuicklook.unableDisplaySomeData")
-    return a
-}
-
-function handleQuickLookError(err) {
-    // TODO notify user
-    if (err.name === "AbortError") {
-        console.debug("Some requests was aborted")
-    } else {
-        console.error(err)
-        console.log("%cSetup QuickLook finished with error ⚠️", "background: #222; color: #bada55")
-
-        if (!isAbortError(err) && getMap()?.getZoom) {
-            // eslint-disable-next-line no-debugger
-            debugger
-            try {
-                const reportText = makeCrashReportText(err)
-                if (!document.querySelector(".crash-report-link")) {
-                    document.querySelector("#sidebar_content .secondary-actions").appendChild(document.createTextNode(" · "))
-                    document.querySelector("#sidebar_content .secondary-actions").appendChild(makeGithubIssueLink(reportText))
-                }
-                if (isDebug()) {
-                    setAttributionPrefix("⚠️")
-                }
-            } catch {
-                /* empty */
-            }
-            if (isDebug()) {
-                alert(t("changesetQuicklook.debugAlert"))
-            }
-            // eslint-disable-next-line no-debugger
-            debugger
-            throw err
-        }
-    }
+function reorderChangesetObjects(changesetID, objType, objectsList) {
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified.location-modified`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified:not(.location-modified)`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(`[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified`),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
+    Array.from(
+        document.querySelectorAll(
+            `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified:not(.location-modified)`,
+        ),
+    ).forEach(i => {
+        objectsList.appendChild(i)
+    })
 }
 
 /**
@@ -2856,9 +2616,9 @@ async function processQuickLookInSidebar(changesetID) {
                         `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li:not(.processed-object) div > div`,
                     ),
                 )
-                for (const elem of arraySplit(elems, elems.length > 520 ? 10 : 1)) {
+                for (const batch of arraySplit(elems, elems.length > 520 ? 10 : 1)) {
                     await Promise.all(
-                        elem.map(async function (i) {
+                        batch.map(async function (i) {
                             await processObject(i, objType, ...getPrevTargetLastVersions(...(await getHistoryAndVersionByElem(i))))
                         }),
                     )
@@ -2877,33 +2637,7 @@ async function processQuickLookInSidebar(changesetID) {
             console.log(changesetID, location.pathname)
             // debugger
         }
-        const objectsList = tmp.parentElement
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified.location-modified`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-uninterested-modified:not(.location-modified)`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(`[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified`),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
-        Array.from(
-            document.querySelectorAll(
-                `[changeset-id="${changesetID}"]#changeset_${objType}s .list-unstyled li.tags-non-modified:not(.location-modified)`,
-            ),
-        ).forEach(i => {
-            objectsList.appendChild(i)
-        })
+        reorderChangesetObjects(changesetID, objType, tmp.parentElement)
 
         if (multipleChangesets) {
             document.querySelectorAll("#changeset_nodes .tags-non-modified:not(.location-modified)").forEach(i => {
@@ -2944,7 +2678,7 @@ async function processQuickLookInSidebar(changesetID) {
             }
         })
         const changesetData = (await changesetDataPromise).data
-        const paginationSelector = document.querySelector(".numbered_pagination") ? ".numbered_pagination" : ".pagination"
+        const paginationSelector = ".numbered_pagination"
 
         // osm.org/changeset/170309417
         /**
@@ -3148,7 +2882,7 @@ async function processQuickLookInSidebar(changesetID) {
         }
 
         function observePagination(obs) {
-            const paginationSelector = document.querySelector(".numbered_pagination") ? ".numbered_pagination" : ".pagination"
+            const paginationSelector = ".numbered_pagination"
 
             if (document.querySelector(`[changeset-id="${changesetID}"]#changeset_nodes ${paginationSelector}`)) {
                 obs.observe(document.querySelector(`[changeset-id="${changesetID}"]#changeset_nodes`), {
@@ -3696,21 +3430,6 @@ async function interceptMapManually() {
     } catch (e) {
         console.error(e)
     }
-}
-
-function trickyGeocoder() {
-    geocodeCurrentView().then(() => {
-        try {
-            getMap().once(
-                "moveend",
-                intoPageWithFun(function () {
-                    void geocodeCurrentView(1)
-                }),
-            )
-        } catch (err) {
-            console.error(err)
-        }
-    })
 }
 
 let changesetSidebarObserver = null

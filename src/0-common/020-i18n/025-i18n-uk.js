@@ -113,8 +113,7 @@ _translations["uk"] = {
         downloadAllVersions: "Завантажити всі версії",
         toggleCompactTagsDiff: "Перемикати між повним і компактним diff тегів.\nТакож можна використати клавішу T.",
         hidePreviousValue: "Натисніть, щоб приховати попереднє значення",
-        tagsCount: ({ count }) =>
-            `${count} тег${count % 10 === 1 && count % 100 !== 11 ? "" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "и" : "ів"}`,
+        tagsCount: { one: "{count} тег", few: "{count} теги", many: "{count} тегів", other: "{count} тега" },
     },
     changesetQuicklook: {
         lineWasReversed: "ⓘ Лінію було розвернуто",
@@ -242,8 +241,12 @@ _translations["uk"] = {
     },
     userProfile: {
         allEditors: "Усі редактори",
-        editorContributions: ({ editor, count }) =>
-            `${editor} (${count} прав${count % 10 === 1 && count % 100 !== 11 ? "ка" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "ки" : "ок"})`,
+        editorContributions: {
+            one: "{editor} ({count} правка)",
+            few: "{editor} ({count} правки)",
+            many: "{editor} ({count} правок)",
+            other: "{editor} ({count} правки)",
+        },
         osmcha: " [OSMCha] ",
         usernames: "Імена користувачів: ",
         findingBlocks: " Шукаємо блокування... ",
@@ -462,6 +465,9 @@ _translations["uk"] = {
         photoBy: "Фото: {author}",
         observedBy: "Спостерігав: {user}",
         invalidPhone: "{value} некоректний номер телефону за версією libphonenumber.js",
+        phoneTooShort: "{value}: недостатньо цифр у номері телефону",
+        phoneTooLong: "{value}: забагато цифр у номері телефону",
+        phoneInvalidLength: "{value}: неприпустима довжина номера телефону",
         invalidEmail: "{value} некоректний email",
         typeOnlyForRelations: "type=* використовується лише для відношень",
         suspiciousRelationType: "type={value} використовується менше 50 разів. Найімовірніше, це помилка.",
