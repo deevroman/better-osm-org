@@ -33158,37 +33158,43 @@ function downloadVisibleLayerAsGeojson(e) {
 
 //<editor-fold desc="drag-and-drop" defaultstate="collapsed">
 
+/**
+ * @param {File[]} files
+ * @return {number}
+ */
 function handleDroppedFiles(files) {
-    const mapWidth = getComputedStyle(document.querySelector("#map")).width
-    const mapHeight = getComputedStyle(document.querySelector("#map")).height
     insertOverlaysStyles()
 
-    files.forEach(async file => {
+    let handledCount = files.length
+
+    files.forEach(file => {
         if (file.type.startsWith("image/jpeg") || file.name.endsWith(".jpg") || file.name.endsWith(".jpeg")) {
-            await displayDroppedJpeg(file)
+            void displayDroppedJpeg(file)
         } else if (
             file.type === "application/json" ||
             file.type === "application/geo+json" ||
             file.name.endsWith(".geojson") ||
             file.name.endsWith(".json")
         ) {
-            await displayDroppedJson(file)
+            void displayDroppedJson(file)
         } else if (file.type === "application/gpx+xml" || file.name.endsWith(".gpx")) {
-            await displayDroppedGpx(file)
+            void displayDroppedGpx(file)
         } else if (file.type === "application/vnd.openstreetmap.data+xml" || file.name.endsWith(".osm")) {
-            await displayDroppedOsm(file)
+            void displayDroppedOsm(file)
         } else if (file.type === "application/vnd.google-earth.kml+xml" || file.name.endsWith(".kml")) {
-            await displayDroppedKml(file)
+            void displayDroppedKml(file)
         } else if (file.type === "application/vnd.google-earth.kmz+xml" || file.name.endsWith(".kmz")) {
-            await displayDroppedKmz(file)
+            void displayDroppedKmz(file)
         } else if (file.type === "text/csv" || file.name.endsWith(".csv")) {
-            displayCsv(await file.text())
+            file.text().then(displayCsv)
         } else if (file.name.endsWith(".osc") && isDebug()) {
-            await displayDroppedOsc(file)
+            void displayDroppedOsc(file)
         } else {
+            handledCount--
             console.log(file.type)
         }
     })
+    return handledCount
 }
 
 async function setupDragAndDropViewers() {
@@ -33213,6 +33219,16 @@ async function setupDragAndDropViewers() {
             e.preventDefault()
         }
     })
+    if (document.querySelector("#map")) {
+        document.addEventListener("paste", e => {
+            if (["TEXTAREA", "INPUT"].includes(document.activeElement?.nodeName)) {
+                return
+            }
+            if (handleDroppedFiles([...e.clipboardData.items].filter(i => i.kind === "file").map(i => i.getAsFile())) !== 0) {
+                e.preventDefault()
+            }
+        })
+    }
 
     if (location.pathname.includes("/traces")) {
         addGpxTrackDisplayLinks()
