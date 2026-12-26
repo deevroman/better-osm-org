@@ -13360,7 +13360,7 @@ function addGPXFiltersButtons() {
 }
 
 function setupGPXFiltersButtons() {
-    if (isOGFServer()) {
+    if (isOGFServer() || isOHMServer()) {
         return
     }
     if (document.getElementById("map")) {
