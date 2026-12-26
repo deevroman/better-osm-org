@@ -63,8 +63,7 @@ async function abortableXmlHttpRequest(details) {
             }
             details.onabort = () => {
                 cleanup()
-                console.log("abort in onabort", details.url)
-                reject(new DOMException("Aborted", "AbortError"))
+                reject(new DOMException(`Aborted ${details.url}`, "AbortError"))
             }
             details.onerror = error => {
                 cleanup()
@@ -78,7 +77,7 @@ async function abortableXmlHttpRequest(details) {
                 cleanup()
                 resolve(response)
             }
-            const req = GM.xmlHttpRequest({ ...details, signal: null })
+            const req = GM_xmlhttpRequest({ ...details, signal: null })
             if (finished) {
                 return
             }

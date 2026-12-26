@@ -5,6 +5,7 @@
 /*global GM_addElement*/
 /*global GM_getResourceURL*/
 /*global GM_getResourceText*/
+/*global GM_xmlhttpRequest*/
 /*global GM_registerMenuCommand*/
 /*global unsafeWindow*/
 /*global exportFunction*/
