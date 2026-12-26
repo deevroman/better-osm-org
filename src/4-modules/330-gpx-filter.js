@@ -15,6 +15,7 @@ async function gpxFilterOnClick(filters) {
     filters.after(tracksList)
 
     try {
+        let cursor = null
         for (let page = 0; page < 100; page++) {
             console.log("Tracks page #" + page)
             filters.style.cursor = "progress"
@@ -24,19 +25,25 @@ async function gpxFilterOnClick(filters) {
             if (token) {
                 headers["Authorization"] = "Bearer " + token
             }
-            const response = await externalFetchRetry({
-                url:
-                    osm_server.url +
-                    "/api/0.6/trackpoints?" +
-                    new URLSearchParams({
-                        bbox: [lng1, lat2, lng2, lat1].join(","),
-                        page: page,
-                    }),
-                headers: headers,
-            })
+            const url =
+                page === 0
+                    ? osm_server.url +
+                      "/api/0.6/trackpoints?" +
+                      new URLSearchParams({
+                          bbox: [lng1, lat2, lng2, lat1].join(","),
+                      })
+                    : cursor
+            const response = await fetchRetry(url, { headers })
+            const responseText = await response.text()
             if (response.status !== 200) {
-                alert(t("gpxFilter.downloadFailed", { error: response.responseText }))
-                throw response.responseText
+                alert(t("gpxFilter.downloadFailed", { error: responseText }))
+                throw responseText
+            }
+            const link = response.headers.get("link")
+            if (link) {
+                cursor = link.split(";")[0].slice(1, -1)
+            } else {
+                cursor = null
             }
             if (page === 0) {
                 prevTracksList?.remove()
@@ -56,7 +63,7 @@ async function gpxFilterOnClick(filters) {
                 console.error(e)
             }
 
-            const tracks = new DOMParser().parseFromString(response.responseText, "text/html")
+            const tracks = new DOMParser().parseFromString(responseText, "text/html")
 
             const countAllTrackPoints = tracks.querySelectorAll("trkpt").length
             console.log(`Tracks points: ${countAllTrackPoints}`)
@@ -178,7 +185,7 @@ async function gpxFilterOnClick(filters) {
             const hr = document.createElement("hr")
             hr.style.margin = "unset"
             tracksList.appendChild(hr)
-            if (countAllTrackPoints === 0) {
+            if (countAllTrackPoints === 0 || cursor === null) {
                 break
             }
         }
