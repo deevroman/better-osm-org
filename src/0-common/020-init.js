@@ -487,6 +487,15 @@ const publicTransportNetworkAnalysisLink = {
 }
 
 /** @type {externalURL} */
+const osmptparserLink = {
+    name: "osmptparser-fixer",
+    url: "https://cualbondi.com/osmptparser",
+    makeURL: function ({ id }) {
+        return `${this.url}/${id}`
+    },
+}
+
+/** @type {externalURL} */
 const mapkiLink = {
     name: "Mapki history viewer",
     url: "https://osm.mapki.com/history",
