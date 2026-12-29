@@ -435,8 +435,10 @@ function runInOsmPageCode() {
                     window.customVectorStyleLayerOrigin.startsWith("https://www.openstreetmap.org") 
                     || window.customVectorStyleLayerOrigin.startsWith("http://localhost") 
                     || window.customVectorStyleLayerOrigin.startsWith("https://raw.githubusercontent.com") 
+                    || window.customVectorStyleLayerOrigin.startsWith("https://codeberg.org") && args.includes("/raw/") 
                     || args?.[0]?.url?.startsWith?.(window.customVectorStyleLayerOrigin)
                     || args?.[0]?.url?.startsWith?.("https://demotiles.maplibre.org/")
+                    || args?.[0]?.url?.startsWith?.("https://tiles.openfreemap.org/")
                 )
             || window.customVectorStyleLayerOrigin === "https://maps.vk.com" && args?.[0]?.url.startsWith("mmr://")
             || window.customVectorStyleLayerOrigin === "https://styles.maptoolkit.org") {
