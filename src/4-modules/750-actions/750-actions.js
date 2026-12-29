@@ -1256,7 +1256,11 @@ function isUserPageWithoutHistory() {
 }
 
 function isChangesetPage() {
-    return location.pathname.startsWith("/changeset") && !location.pathname.includes("/changeset_comments")
+    return location.pathname.startsWith("/changeset/") && !location.pathname.includes("/changeset_comments")
+}
+
+function isPageWithChangesetSidebar() {
+    return isChangesetPage() || document.querySelector(".fake-sidebar-data")
 }
 
 function isObjectPage() {

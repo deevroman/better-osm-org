@@ -35556,7 +35556,11 @@ function isUserPageWithoutHistory() {
 }
 
 function isChangesetPage() {
-    return location.pathname.startsWith("/changeset") && !location.pathname.includes("/changeset_comments")
+    return location.pathname.startsWith("/changeset/") && !location.pathname.includes("/changeset_comments")
+}
+
+function isPageWithChangesetSidebar() {
+    return isChangesetPage() || document.querySelector(".fake-sidebar-data")
 }
 
 function isObjectPage() {
@@ -37422,14 +37426,14 @@ const hotkeyActions = {
         title: "Previous changeset object",
         defaultBindings: ["KeyK"],
         contexts: ["Changeset pages"],
-        when: () => isChangesetPage(),
+        when: () => isPageWithChangesetSidebar(),
         run: actionGoToPrevChangesetObjectHotkey,
     },
     goToNextChangesetObjectHotkey: {
         title: "Next changeset object",
         defaultBindings: ["KeyL"],
         contexts: ["Changeset pages"],
-        when: e => isChangesetPage() && !e.shiftKey,
+        when: e => isPageWithChangesetSidebar() && !e.shiftKey,
         run: actionGoToNextChangesetObjectHotkey,
     },
     goToPrevSidebarTab: {
