@@ -496,6 +496,15 @@ const osmptparserLink = {
 }
 
 /** @type {externalURL} */
+const osmTransitEditorLink = {
+    name: "OSM Transit Editor",
+    url: "https://glebzilla.github.io/osm-transit-editor",
+    makeURL: function ({ id, x, y, z }) {
+        return `${this.url}/?mode=edit&rel=${id}#${z}/${x}/${y}/0/60`
+    },
+}
+
+/** @type {externalURL} */
 const mapkiLink = {
     name: "Mapki history viewer",
     url: "https://osm.mapki.com/history",

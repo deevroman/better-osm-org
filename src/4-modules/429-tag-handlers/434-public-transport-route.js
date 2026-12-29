@@ -7,6 +7,7 @@ function makePublicTransportRouteValue() {
         return
     }
     const [, , id] = m
+    const [x, y, z] = getCurrentXYZ()
     const links = [
         {
             name: "Relatify",
@@ -22,6 +23,11 @@ function makePublicTransportRouteValue() {
             name: "osmptparser",
             title: t("objectPage.editWithWebsite", { host: "cualbondi.com/osmptparser" }),
             url: osmptparserLink.makeURL({ id }),
+        },
+        {
+            name: "OSM Transit Editor",
+            title: t("objectPage.editWithWebsite", { host: "glebzilla.github.io/osm-transit-editor" }),
+            url: osmTransitEditorLink.makeURL({ id, x, y, z }),
         },
     ]
 
