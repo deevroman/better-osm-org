@@ -54,6 +54,11 @@
       "about": "https://frexosm.ru/power"
     },
     {
+      "label": "Gruvbox Cartography",
+      "value": "https://codeberg.org/joeldebruijn/GruvboxCartography/raw/branch/main/styles/gruvbox-light-v0.5.json",
+      "about": "https://codeberg.org/joeldebruijn/GruvboxCartography"
+    },
+    {
       "label": "indoorequal.com tiles for level=",
       "value": "https://raw.githubusercontent.com/deevroman/better-osm-org/refs/heads/master/misc/assets/vector-styles/indoorequal-level{level}-style.json",
       "about": "https://github.com/deevroman/better-osm-org/blob/master/misc/assets/vector-styles/indoorequal-level0-style.json",
