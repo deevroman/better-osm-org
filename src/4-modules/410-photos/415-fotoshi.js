@@ -35,7 +35,14 @@ function flushFotoshiPhotoRequests() {
             collections: "fotoshi-photos",
             limit: `${batch.length}`,
         })
-        void externalFetch({ url: `https://api.fotoshi.com/v1/stac/search?${params}`, responseType: "json" })
+        const token = "fshi_6bN7a3NK2s1yZSELw93mSzMQAdjvaCoA6soamPIXsOo"
+        void externalFetch({
+            url: `https://api.fotoshi.com/v1/stac/search?${params}`,
+            responseType: "json",
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        })
             .then(res => {
                 if (res.status !== 200 || !Array.isArray(res.response?.features)) {
                     throw new Error(`Fotoshi STAC request failed: HTTP ${res.status}`)
