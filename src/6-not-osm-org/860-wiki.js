@@ -25,7 +25,7 @@ function setupWiki() {
     for (const ul of document.querySelectorAll(".mw-heading:has(:is(h1,h2)#Voting) ~ ul")) {
         for (const li of ul.querySelectorAll('li:has([typeof="mw:File"])')) {
             const anchors = Array.from(li.querySelectorAll(':scope > a[href*="User:"]'))
-            if(!anchors[0]) {
+            if (!anchors[0]) {
                 invalidVotes++
                 console.error("invalid data, couldn't identify voter for", li)
                 continue
