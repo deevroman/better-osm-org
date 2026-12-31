@@ -51,6 +51,13 @@ Script manager: \`${GM_info.scriptHandler} ${GM_info.version}\`
 User Agent: \`${navigator.userAgent}\``
     textarea.classList.add("better-osm-org-rich-textarea")
     textarea.dispatchEvent(new Event("input", { bubbles: true }))
+    // textarea.dispatchEvent(new Event("change", { bubbles: true }))
+    // for (let key of Object.keys(sessionStorage)) {
+    //     if (key.match(/better-osm-org.BLANK_ISSUE.create-issue-body/)) {
+    //         sessionStorage.setItem(key, textarea.value)
+    //         break
+    //     }
+    // }
 }
 
 if ((location.origin + location.pathname).startsWith("https://github.com/deevroman/better-osm-org/issues/new")) {
