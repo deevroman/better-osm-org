@@ -33322,7 +33322,7 @@ function handleDroppedFiles(files) {
             void displayDroppedKmz(file)
         } else if (file.type === "text/csv" || file.name.endsWith(".csv")) {
             file.text().then(displayCsv)
-        } else if (file.name.endsWith(".osc") && isDebug()) {
+        } else if (file.name.endsWith(".osc")) {
             void displayDroppedOsc(file)
         } else {
             handledCount--
