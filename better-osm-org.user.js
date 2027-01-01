@@ -25682,6 +25682,7 @@ function watchOnSidebarReload() {
             if (i.target.hasAttribute("complete")) {
                 observer.disconnect()
                 cleanAllObjects()
+                setupRevertButton()
                 setupChangesetQuickLook()
                 return
             }
