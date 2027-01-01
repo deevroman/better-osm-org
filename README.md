@@ -11,7 +11,7 @@ Also works in Firefox for Android
 
   <img src="misc/img/diff.png" width="50%">
 
-### QuickLook for simple changesets
+### QuickLook for changesets
 
   <img src="misc/img/changeset-quicklook.jpg">
 
