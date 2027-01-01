@@ -108,6 +108,10 @@ async function displayOsc(xml) {
             fake_histories[i.nodeName][i.getAttribute("id")] = [version]
         }
     })
+    if (Object.keys(stat).length === 0) {
+        console.log("empty .osc")
+        return
+    }
 
     if (changesetsSet.size === 0 || changesetsSet.size === 1) {
         // uploaded .osc or not-uploaded
