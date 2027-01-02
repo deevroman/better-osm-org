@@ -4298,6 +4298,15 @@ const relatifyLink = {
     },
 }
 
+/** @type {externalURL} */
+const HumPTyOsmLink = {
+    name: "HumPTy-osm",
+    url: "https://watmildon.github.io/humPTy-osm/",
+    makeURL: function ({ id }) {
+        return `${this.url}?load=1&relation=${id}`
+    },
+}
+
 /** @type {unsafeWindow & windowOSM} **/
 const boWindowObject = typeof window.wrappedJSObject !== "undefined" ? window.wrappedJSObject : unsafeWindow
 const boGlobalThis = typeof boWindowObject.globalThis !== "undefined" ? boWindowObject.globalThis : boWindowObject
@@ -17537,6 +17546,11 @@ function makePublicTransportRouteValue() {
             url: relatifyLink.makeURL({ id }),
         },
         {
+            name: "HumPTy-osm",
+            title: t("objectPage.editWithWebsite", { host: "watmildon.github.io/humPTy-osm" }),
+            url: HumPTyOsmLink.makeURL({ id }),
+        },
+        {
             name: "PTNA",
             title: t("objectPage.openWebsite", { host: "ptna.openstreetmap.de" }),
             url: publicTransportNetworkAnalysisLink.makeURL({ id }),
@@ -29408,6 +29422,10 @@ function setupMassChangesetsActions() {
         return
     tryApplyModule(addMassChangesetsActions, 300, 5000)
 }
+
+//</editor-fold>
+
+//<editor-fold desc="reverter" defaultstate="collapsed">
 
 //</editor-fold>
 

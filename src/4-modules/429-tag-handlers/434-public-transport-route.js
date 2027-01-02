@@ -15,6 +15,11 @@ function makePublicTransportRouteValue() {
             url: relatifyLink.makeURL({ id }),
         },
         {
+            name: "HumPTy-osm",
+            title: t("objectPage.editWithWebsite", { host: "watmildon.github.io/humPTy-osm" }),
+            url: HumPTyOsmLink.makeURL({ id }),
+        },
+        {
             name: "PTNA",
             title: t("objectPage.openWebsite", { host: "ptna.openstreetmap.de" }),
             url: publicTransportNetworkAnalysisLink.makeURL({ id }),

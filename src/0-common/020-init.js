@@ -559,6 +559,15 @@ const relatifyLink = {
     },
 }
 
+/** @type {externalURL} */
+const HumPTyOsmLink = {
+    name: "HumPTy-osm",
+    url: "https://watmildon.github.io/humPTy-osm/",
+    makeURL: function ({ id }) {
+        return `${this.url}?load=1&relation=${id}`
+    },
+}
+
 /** @type {unsafeWindow & windowOSM} **/
 const boWindowObject = typeof window.wrappedJSObject !== "undefined" ? window.wrappedJSObject : unsafeWindow
 const boGlobalThis = typeof boWindowObject.globalThis !== "undefined" ? boWindowObject.globalThis : boWindowObject
